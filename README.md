@@ -141,7 +141,14 @@ queried automatically, so add those, and update citation numbers in
 
 ## Local preview (optional)
 
+A local test env that builds the site the way GitHub Pages does (Jekyll 3.10,
+same plugins), kept in a conda env outside the repo:
+
 ```bash
-bundle install
-bundle exec jekyll serve --livereload   # http://localhost:4000
+scripts/setup_jekyll_env.sh   # once (needs conda/mamba, e.g. Miniforge); re-run after editing Gemfile
+scripts/serve.sh              # http://localhost:4000, rebuilds and reloads the browser on save
 ```
+
+Missing pages show the painted 404, like the live site. The built site goes to a
+temp folder rather than `_site/`, so OneDrive doesn't sync it. To remove the env:
+`rm -rf ~/.conda/envs/jekyll`.

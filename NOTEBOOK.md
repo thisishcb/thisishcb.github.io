@@ -11,10 +11,16 @@ Numbers below are the current values. Line numbers drift, so search for the
 ## 0. Before and after any change
 
 ```bash
-bundle exec jekyll serve --livereload      # preview at http://localhost:4000
+scripts/serve.sh                            # preview at http://localhost:4000 (Ctrl-C to stop)
 git add -A && git commit -m "what I changed"
 git push                                    # GitHub Pages rebuilds in ~1 min
 ```
+
+The preview is a test env that matches GitHub Pages (Jekyll 3.10). It lives
+in the conda env `~/.conda/envs/jekyll`; make or repair it with
+`scripts/setup_jekyll_env.sh` (also after editing `Gemfile`). While
+`serve.sh` runs, every save rebuilds and the open browser tab reloads itself.
+Edits to `_config.yml` are the exception: stop and start `serve.sh` again.
 
 Hard-refresh the browser (Cmd-Shift-R) if a change doesn't show; the JS and
 CSS are cache-busted on each build, but the browser can still hold the page.
