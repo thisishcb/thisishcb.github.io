@@ -25,7 +25,7 @@ ignored, so every branch can share `lines.yml`.
 
 ### How the Seurat painting works
 
-`assets/js/painting.js` paints the home page, the framed painting on the
+`assets/js/painting.js` paints the home page, the thin painted strip on the
 research page, the bands of dabs on inner pages and the CV trail, all from
 `_data/lines.yml` and `_data/publications.yml`:
 
@@ -35,7 +35,7 @@ research page, the bands of dabs on inner pages and the CV trail, all from
   pulled together and joined by a **bridge** of dabs, unrelated lines drift apart;
 - a paper on **three or more** lines sits at a **junction** where streams from
   each of its islands meet;
-- each paper is a knot of darker brushstrokes, larger with more citations.
+- each paper is a knot of small dark strokes painted on top, larger with more citations.
 
 The painting is seeded, so it looks the same on every visit until the data
 changes.

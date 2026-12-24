@@ -1,10 +1,11 @@
 /* Pointillist painting for the whole site (after Seurat), shaped like a UMAP.
  *
- *  <canvas data-painting="full">    home page: the whole screen is the painting
- *  <canvas data-painting="framed">  research page: the same painting in a frame,
- *                                   with theme buttons that filter the list below
- *  <canvas data-dabs>               a painted band used as a divider on inner pages
- *  <ol data-trail>                  the CV education path, painted as a trail
+ *  <canvas data-painting="full">   home page: the whole screen is the painting,
+ *                                  painted in dab by dab when the page opens
+ *  <canvas data-painting="strip">  research page: a thin, still strip of the same
+ *                                  painting; theme buttons filter the list below
+ *  <canvas data-dabs>              a painted band used as a divider on inner pages
+ *  <ol data-trail>                 the CV education path, painted as a trail
  *
  * Layout. Each research line in _data/lines.yml becomes an island. Islands
  * are placed by a small force layout, like a real embedding: lines that share
@@ -12,6 +13,10 @@
  * drift apart. A paper on three or more lines sits at a junction where streams
  * from each of its islands meet. Colours come from _data/palette.yml in line
  * order, so a new line gets a colour, a place and bridges with no extra work.
+ *
+ * Layers. Ground, islands and papers are painted on three layers, so the
+ * entrance can paint all of them at once, in shuffled order like a painter,
+ * while papers always stay on top.
  *
  * Data: #research-data ({lines, palette, pubs}).
  */
@@ -27,6 +32,7 @@
     .filter((p) => p.lines.length);
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const LINEN = "#EFEBE1";
+  const ENTRANCE_MS = 2600;
 
   /* ---------- small maths ---------- */
   function rng(seed) {
@@ -120,7 +126,7 @@
         const t = tintA(px / 260, py / 260), t2 = tintB(px / 90, py / 90);
         let gi = Math.floor((t * 0.75 + t2 * 0.25) * GROUND.length * 0.999);
         if (shimmer < 0.3) gi = (gi + (dir < 0.5 ? 1 : GROUND.length - 1)) % GROUND.length;
-        out.push({ x: px, y: py, rx: 2.1 + big * 1.4, ry: 1.4 + big * 0.8, rot: strokeAngle(px, py), col: white < 0.04 ? HIGHLIGHT : GROUND[gi], a: 0.95 });
+        out.push({ x: px, y: py, rx: 1.55 + big * 1.0, ry: 1.0 + big * 0.6, rot: strokeAngle(px, py), col: white < 0.04 ? HIGHLIGHT : GROUND[gi], a: 0.95 });
       }
     }
     return out;
@@ -133,16 +139,41 @@
     }));
   })();
 
+  /* papers: a pale clearing, then a tight knot of small dark strokes, painted
+     on top of everything so each paper reads clearly */
+  function paperDabs(q) {
+    const r = rng(Math.round(q.x * 31 + q.y * 17) + 5);
+    const type = (q.p && q.p.type) || "article";
+    const out = [];
+    const nHalo = Math.round(14 + q.rad * 2.8);
+    for (let k = 0; k < nHalo; k++) {
+      const a = (k / nHalo) * Math.PI * 2 + r() * 0.5, d = q.rad + 0.3 + r() * 2.2, f = q.fams[Math.floor(r() * q.fams.length)];
+      out.push({ x: q.x + Math.cos(a) * d, y: q.y + Math.sin(a) * d, rx: 1.6 + r() * 0.7, ry: 1.1 + r() * 0.4, rot: a + Math.PI / 2 + (r() - 0.5) * 0.6, col: r() < 0.55 ? HIGHLIGHT : f.light[Math.floor(r() * 2)], a: 0.95 });
+    }
+    const n = Math.round(28 + q.rad * 6.5), k0 = Math.max(0.85, Math.min(1.25, q.rad / 7));
+    for (let k = 0; k < n; k++) {
+      const f = q.fams[Math.floor(r() * q.fams.length)], roll = r();
+      let col;
+      if (type === "article") col = roll < 0.74 ? f.deep[Math.floor(r() * 2)] : roll < 0.95 ? f.main[Math.floor(r() * f.main.length)] : f.comp[0];
+      else col = roll < 0.45 ? f.deep[0] : roll < 0.9 ? f.main[Math.floor(r() * f.main.length)] : f.light[0];
+      const ang = r() * Math.PI * 2;
+      const dist = (type === "preprint" ? 0.5 + 0.5 * r() : Math.sqrt(r())) * q.rad * 0.85;
+      out.push({ x: q.x + Math.cos(ang) * dist, y: q.y + Math.sin(ang) * dist, rx: (1.5 + r() * 0.9) * k0, ry: (0.95 + r() * 0.5) * k0, rot: q.rot + (r() - 0.5) * 0.9, col, a: 1 });
+    }
+    return out;
+  }
+
   /* ---------- composition ---------- */
   function compose(W, H, mode, avoidW = 0) {
     const r = rng(1884);                       // the year La Grande Jatte was begun
     const narrow = W < 700;
-    const unit = Math.min(W, H * (narrow ? 0.75 : 1));
+    const strip = mode === "strip";
+    const unit = strip ? Math.min(W, H) : Math.min(W, H * (narrow ? 0.75 : 1));
     const n = LINES.length;
-    const box = mode === "framed" ? { x0: W * 0.07, x1: W * 0.93, y0: H * 0.1, y1: H * 0.9 }
+    const box = strip ? { x0: W * 0.03, x1: W * 0.97, y0: H * 0.08, y1: H * 0.92 }
       : narrow ? { x0: W * 0.06, x1: W * 0.94, y0: H * 0.05, y1: Math.max(H * 0.4, H - 300) }
       : { x0: Math.max(W * 0.3, avoidW * 0.95, 400), x1: W * 0.96, y0: H * 0.07, y1: H * 0.93 };
-    const cap = unit * (mode === "framed" ? 0.1 : narrow ? 0.085 : 0.11);
+    const cap = unit * (strip ? 0.16 : narrow ? 0.085 : 0.11);
 
     /* force layout in island units: shared papers pull lines together */
     const rho = LINES.map((l) => Math.sqrt(lineStats[l.id].w));
@@ -168,7 +199,7 @@
       P.forEach((p) => { p.x -= cx * 0.02; p.y -= cy * 0.02; });
     }
     /* rotate the layout to the angle that fits the space best, then fit */
-    const ext = rho.map((x) => x * 2.6);              // island + satellites + room for its name
+    const ext = rho.map((x) => x * (strip ? 2.0 : 2.6)); // island + satellites + room for its name
     let best = null;
     for (let deg = 0; deg < 180; deg += 10) {
       const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
@@ -183,11 +214,20 @@
     const scale = Math.min(best.sc, cap);
     const tx = (box.x0 + box.x1) / 2 - ((best.bb.x0 + best.bb.x1) / 2) * scale;
     const ty = (box.y0 + box.y1) / 2 - ((best.bb.y0 + best.bb.y1) / 2) * scale;
-    const gx = (best.Q.reduce((s, q) => s + q.x, 0) / (n || 1)) * scale + tx;
-    const gy = (best.Q.reduce((s, q) => s + q.y, 0) / (n || 1)) * scale + ty;
+    let centers = best.Q.map((q) => ({ x: q.x * scale + tx, y: q.y * scale + ty }));
+    if (strip && n > 1) {
+      // a strip is much wider than it is tall: spread the islands along it
+      const mx = (box.x0 + box.x1) / 2, xs = centers.map((c) => c.x);
+      const half = Math.max(...xs.map((x) => Math.abs(x - mx))) || 1;
+      const room = (box.x1 - box.x0) / 2 - Math.max(...ext) * scale;
+      const k = Math.max(1, Math.min(1.8, (room / half) * 0.9));
+      centers = centers.map((c) => ({ x: mx + (c.x - mx) * k, y: c.y }));
+    }
+    const gx = centers.reduce((s, c) => s + c.x, 0) / (n || 1);
+    const gy = centers.reduce((s, c) => s + c.y, 0) / (n || 1);
 
     const islands = LINES.map((l, i) => {
-      const c = { x: best.Q[i].x * scale + tx, y: best.Q[i].y * scale + ty };
+      const c = centers[i];
       const s = rho[i] * scale;
       const dir = r() * Math.PI, dx = Math.cos(dir), dy = Math.sin(dir);
       const L = s * 2.3, bend = s * (0.5 + r() * 0.4) * (r() < 0.5 ? -1 : 1);
@@ -233,23 +273,19 @@
           link.streams.push({ p0: A.c, p1: { x: mx - ((hub.y - A.c.y) / len) * bend, y: my + ((hub.x - A.c.x) / len) * bend }, p2: hub, A });
         });
       }
-      // points for the reveal mask: a bridge grows in from both ends, a junction from its islands
-      link.streams.forEach((st) => {
-        for (let q = 0; q <= 28; q++) {
-          const t = q / 28, b = bez(st.p0, st.p1, st.p2, t);
-          link.path.push({ x: b.x, y: b.y, t: link.hub ? t : 1 - 2 * Math.abs(t - 0.5) });
-        }
+      link.streams.forEach((st) => {                                 // points for the filter mask
+        for (let q = 0; q <= 28; q++) { const b = bez(st.p0, st.p1, st.p2, q / 28); link.path.push(b); }
       });
       return link;
     });
 
-    /* dabs */
-    const ground = groundDabs(W, H, r, narrow ? 4.2 : 4.6);
+    /* dabs: small, many, each laid along the flow of the brush */
+    const ground = groundDabs(W, H, r, narrow ? 3.4 : 3.6);
     const dabs = [];
-    const push = (x, y, col, k = 1) => dabs.push({ x, y, rx: (1.9 + r() * 1.3) * k, ry: (1.3 + r() * 0.7) * k, rot: strokeAngle(x, y), col, a: 0.95 });
+    const push = (x, y, col) => dabs.push({ x, y, rx: 1.35 + r() * 0.95, ry: 0.9 + r() * 0.55, rot: strokeAngle(x, y), col, a: 0.95 });
     const anyFam = (link) => link.members[Math.floor(r() * link.members.length)].fam;
     islands.forEach((d) => {
-      const count = Math.round(0.47 * d.s * d.s);
+      const count = Math.round(0.85 * d.s * d.s);
       const wsum = d.blobs.reduce((s, b) => s + b.wgt, 0);
       d.blobs.forEach((b) => {
         const m = Math.round((count * b.wgt) / wsum);
@@ -266,16 +302,16 @@
     links.forEach((link) => {
       link.streams.forEach((st) => {
         const len = Math.hypot(st.p2.x - st.p0.x, st.p2.y - st.p0.y);
-        const m = Math.min(900, len * (0.7 + 0.22 * link.cnt));
+        const m = Math.min(1600, len * (1.2 + 0.38 * link.cnt));
         for (let i = 0; i < m; i++) {
-          const t = link.hub ? 0.12 + r() * 0.88 : 0.1 + r() * 0.8;
+          const t = link.hub ? 0.08 + r() * 0.92 : 0.04 + r() * 0.92;
           const b = bez(st.p0, st.p1, st.p2, t), sd = link.sd * (link.hub ? 0.8 + 0.4 * t : 1);
           const fam = link.hub ? (r() < t * 0.6 ? anyFam(link) : st.A.fam) : r() < t ? st.B.fam : st.A.fam;
-          push(b.x + gauss(r) * sd, b.y + gauss(r) * sd, r() < 0.15 ? fam.light[Math.floor(r() * 2)] : fam.main[Math.floor(r() * fam.main.length)], 0.95);
+          push(b.x + gauss(r) * sd, b.y + gauss(r) * sd, r() < 0.15 ? fam.light[Math.floor(r() * 2)] : fam.main[Math.floor(r() * fam.main.length)]);
         }
       });
       if (link.hub) {
-        for (let i = 0; i < 90 + link.cnt * 40; i++) {
+        for (let i = 0; i < 160 + link.cnt * 70; i++) {
           const fam = anyFam(link);
           push(link.hub.x + gauss(r) * link.sd * 1.8, link.hub.y + gauss(r) * link.sd * 1.8, fam.main[Math.floor(r() * fam.main.length)]);
         }
@@ -283,8 +319,8 @@
     });
 
     /* papers */
-    const pk = Math.max(0.6, Math.min(1, scale / 80));                // smaller marks on smaller paintings
-    const papers = PUBS.map((p) => ({ p, rad: pk * Math.min(10.5, 4.8 + 1.1 * Math.sqrt(p.cited || 0)) }));
+    const pk = Math.max(0.6, Math.min(1, scale / 80));               // smaller marks on smaller paintings
+    const papers = PUBS.map((p) => ({ p, rad: pk * (p.featured ? 1.12 : 1) * Math.min(10.5, 4.8 + 1.1 * Math.sqrt(p.cited || 0)) }));
     islands.forEach((d) => {
       const mine = papers.filter((q) => q.p.lines.length === 1 && q.p.lines[0] === d.id)
         .sort((a, b) => (a.p.year || 9999) - (b.p.year || 9999) || (b.p.cited || 0) - (a.p.cited || 0));
@@ -292,7 +328,7 @@
         const t = mine.length === 1 ? 0.5 : 0.1 + (0.8 * k) / (mine.length - 1);
         const b = bez(d.p0, d.p1, d.p2, t), sd = d.s * (0.18 + 0.22 * Math.sin(Math.PI * t));
         q.x = b.x + gauss(r) * sd; q.y = b.y + gauss(r) * sd;
-        q.fams = [d.fam]; q.group = d.key;
+        q.fams = [d.fam];
       });
     });
     links.forEach((link) => {
@@ -307,64 +343,29 @@
           const b = bez(st.p0, st.p1, st.p2, t);
           q.x = b.x + gauss(r) * 5; q.y = b.y + gauss(r) * 5;
         }
-        q.fams = link.members.map((d) => d.fam); q.group = link.key;
+        q.fams = link.members.map((d) => d.fam);
       });
     });
     for (let it = 0; it < 60; it++) {                                   // keep papers from touching
       for (let i = 0; i < papers.length; i++)
         for (let j = i + 1; j < papers.length; j++) {
           const a = papers[i], b = papers[j];
-          const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy) || 0.01, min = a.rad + b.rad + 12;
+          const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy) || 0.01, min = a.rad + b.rad + 10;
           if (dist < min) { const k = (min - dist) / 2; a.x -= (dx / dist) * k; a.y -= (dy / dist) * k; b.x += (dx / dist) * k; b.y += (dy / dist) * k; }
         }
-      papers.forEach((q) => { q.x = Math.max(q.rad + 16, Math.min(W - q.rad - 16, q.x)); q.y = Math.max(q.rad + 16, Math.min(H - q.rad - 16, q.y)); });
+      papers.forEach((q) => { q.x = Math.max(q.rad + 8, Math.min(W - q.rad - 8, q.x)); q.y = Math.max(q.rad + 8, Math.min(H - q.rad - 8, q.y)); });
     }
     papers.forEach((q) => (q.rot = strokeAngle(q.x, q.y)));
-
-    /* framed mode: a painted border, as Seurat did on his later canvases */
-    const border = [];
-    if (mode === "framed") {
-      const cols = ["#34479A", "#4F3D8C", "#C5622D", "#2E6E8E", "#3B4FA3", "#B5532E"];
-      const band = 8, step = 3.4;
-      const put = (x, y, along) => border.push({ x: x + (r() - 0.5) * 1.6, y: y + (r() - 0.5) * 1.6, rx: 2.2 + r() * 0.8, ry: 1.4 + r() * 0.5, rot: along + (r() - 0.5) * 0.6, col: cols[Math.floor(r() * cols.length)], a: 0.95 });
-      for (let o = 1.8; o < band; o += step) {
-        for (let x = 0; x <= W; x += step) { put(x, o, 0); put(x, H - o, 0); }
-        for (let y = band; y <= H - band; y += step) { put(o, y, Math.PI / 2); put(W - o, y, Math.PI / 2); }
-      }
-    }
-    return { islands, links, ground, border, dabs, papers };
-  }
-
-  /* papers as brushwork: a small clearing, then a knot of deeper strokes
-     laid the same way, like a figure in the painting */
-  function paintPaper(ctx, q) {
-    const r = rng(Math.round(q.x * 31 + q.y * 17) + 5);
-    const type = q.p.type || "article";
-    // a pale clearing, two loose rows of light dabs
-    const nHalo = Math.round(12 + q.rad * 2.4);
-    for (let k = 0; k < nHalo; k++) {
-      const a = (k / nHalo) * Math.PI * 2 + r() * 0.5, d = q.rad + 0.5 + r() * 3.5, f = q.fams[Math.floor(r() * q.fams.length)];
-      dab(ctx, { x: q.x + Math.cos(a) * d, y: q.y + Math.sin(a) * d, rx: 2.3 + r(), ry: 1.5 + r() * 0.5, rot: q.rot + (r() - 0.5) * 0.8, col: r() < 0.68 ? HIGHLIGHT : f.light[Math.floor(r() * 2)], a: 0.9 });
-    }
-    const n = Math.round(16 + q.rad * 4), k0 = Math.max(0.9, q.rad / 6);
-    for (let k = 0; k < n; k++) {
-      const f = q.fams[Math.floor(r() * q.fams.length)], roll = r();
-      let col;
-      if (type === "article") col = roll < 0.62 ? f.deep[Math.floor(r() * 2)] : roll < 0.9 ? f.main[Math.floor(r() * f.main.length)] : f.comp[0];
-      else col = roll < 0.25 ? f.deep[0] : roll < 0.8 ? f.main[Math.floor(r() * f.main.length)] : f.light[Math.floor(r() * 2)];
-      const ang = r() * Math.PI * 2;
-      const dist = (type === "preprint" ? 0.55 + 0.45 * r() : Math.sqrt(r())) * q.rad * 0.82;
-      dab(ctx, { x: q.x + Math.cos(ang) * dist, y: q.y + Math.sin(ang) * dist, rx: (2.4 + r() * 1.5) * k0, ry: (1.4 + r() * 0.7) * k0, rot: q.rot + (r() - 0.5) * 0.9, col, a: 0.97 });
-    }
+    return { islands, links, ground, dabs, papers };
   }
 
   /* ---------- a painting on a canvas ---------- */
   function Painting(canvas) {
-    const mode = canvas.dataset.painting === "framed" ? "framed" : "full";
+    const mode = canvas.dataset.painting === "strip" ? "strip" : "full";
     const host = canvas.parentElement;
     const overlay = host.querySelector("[data-overlay]") || host.appendChild(Object.assign(document.createElement("div"), { className: "painting__overlay" }));
-    const linesBox = mode === "framed" ? host.closest("figure")?.querySelector("[data-painting-lines]") : null;
-    let W = 0, H = 0, dpr = 1, ctx, comp, base, final, maskC, maskX, tmpC, tmpX, raf = 0;
+    const linesBox = mode === "strip" ? host.closest("figure")?.querySelector("[data-painting-lines]") : null;
+    let W = 0, H = 0, dpr = 1, ctx, comp, layers, final, maskC, maskX, tmpC, tmpX, queue, raf = 0;
     let filter = null, veil = 0;
 
     const off = () => {
@@ -374,30 +375,59 @@
       return [c, x];
     };
     function build() {
+      cancelAnimationFrame(raf);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = host.clientWidth; H = host.clientHeight;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const label = mode === "full" ? document.querySelector(".label") : null;
       comp = compose(W, H, mode, label && W >= 700 ? label.offsetWidth : 0);
-      let bx; [base, bx] = off();
-      bx.fillStyle = LINEN; bx.fillRect(0, 0, W, H);
-      comp.ground.forEach((d) => dab(bx, d));
-      comp.border.forEach((d) => dab(bx, d));
-      bx.globalAlpha = 1;
-      let fx; [final, fx] = off();
-      fx.drawImage(base, 0, 0, W, H);
-      comp.dabs.forEach((d) => dab(fx, d));
-      comp.papers.forEach((q) => paintPaper(fx, q));
-      comp.border.forEach((d) => dab(fx, d));
-      fx.globalAlpha = 1;
+      layers = [off(), off(), off()];                      // ground, islands, papers
+      layers[0][1].fillStyle = LINEN; layers[0][1].fillRect(0, 0, W, H);
+      // every dab gets a moment: ground and islands are painted together,
+      // islands a touch later on average, papers stroke by stroke at the end
+      const r = rng(3);
+      queue = [];
+      comp.ground.forEach((d) => queue.push({ d, L: 0, t: r() * 0.82 }));
+      comp.dabs.forEach((d) => queue.push({ d, L: 1, t: 0.06 + Math.pow(r(), 0.85) * 0.8 }));
+      comp.papers.forEach((q) => paperDabs(q).forEach((d, k, all) => queue.push({ d, L: 2, t: 0.8 + 0.2 * r() * (0.5 + (0.5 * k) / all.length) })));
+      queue.sort((a, b) => a.t - b.t);
+      final = null;
       [maskC, maskX] = off();
       [tmpC, tmpX] = off();
       buildOverlay();
     }
+    function compositeTo(x) {
+      x.globalAlpha = 1;
+      layers.forEach(([c]) => x.drawImage(c, 0, 0, W, H));
+    }
+    function paintAll() {
+      queue.forEach((e) => dab(layers[e.L][1], e.d));
+      finish();
+    }
+    function entrance() {
+      let i = 0;
+      const t0 = performance.now();
+      ctx.fillStyle = LINEN; ctx.fillRect(0, 0, W, H);
+      const frame = (now) => {
+        const k = clamp01((now - t0) / ENTRANCE_MS);
+        while (i < queue.length && queue[i].t <= k) { const e = queue[i++]; dab(layers[e.L][1], e.d); }
+        compositeTo(ctx);
+        if (i < queue.length) raf = requestAnimationFrame(frame);
+        else finish();
+      };
+      raf = requestAnimationFrame(frame);
+    }
+    function finish() {
+      let fx; [final, fx] = off();
+      fx.save(); fx.setTransform(1, 0, 0, 1, 0, 0); layers.forEach(([c]) => fx.drawImage(c, 0, 0)); fx.restore();
+      layers.forEach(([, x]) => (x.globalAlpha = 1));
+      draw();
+      host.classList.add("is-ready");
+    }
 
-    /* a soft mask over the parts that are "in": islands, links and papers */
-    function drawMask(prog, only) {
+    /* the filter: a linen veil over everything except the chosen theme */
+    function drawMask(only) {
       maskX.save(); maskX.setTransform(1, 0, 0, 1, 0, 0); maskX.clearRect(0, 0, maskC.width, maskC.height); maskX.restore();
       const blot = (x, y, R) => {
         if (R < 0.5) return;
@@ -405,66 +435,21 @@
         g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
         maskX.fillStyle = g; maskX.beginPath(); maskX.arc(x, y, R, 0, Math.PI * 2); maskX.fill();
       };
-      comp.islands.forEach((d) => {
-        if (only && d.id !== only) return;
-        const e = ease(prog(d.key));
-        if (e > 0) d.blobs.forEach((b) => blot(b.x, b.y, b.sd * 3.4 * e));
-      });
+      comp.islands.forEach((d) => { if (d.id === only) d.blobs.forEach((b) => blot(b.x, b.y, b.sd * 3.4)); });
       comp.links.forEach((L) => {
-        if (only && !L.lines.includes(only)) return;
-        const p = prog(L.key);
-        // when one theme is chosen, stop the bridge at the other islands' shores
-        const others = only ? L.members.filter((d) => d.id !== only) : [];
-        if (p > 0) L.path.forEach((pt) => {
-          if (pt.t > p || others.some((d) => Math.hypot(pt.x - d.c.x, pt.y - d.c.y) < d.s * 1.1)) return;
-          blot(pt.x, pt.y, L.sd * 3.6 + 8);
-        });
-        if (L.hub && p > 0.7) blot(L.hub.x, L.hub.y, (L.sd * 6 + 20) * ease((p - 0.7) / 0.3));
+        if (!L.lines.includes(only)) return;
+        const others = L.members.filter((d) => d.id !== only);            // stop at the other islands' shores
+        L.path.forEach((pt) => { if (!others.some((d) => Math.hypot(pt.x - d.c.x, pt.y - d.c.y) < d.s * 1.1)) blot(pt.x, pt.y, L.sd * 3.6 + 8); });
+        if (L.hub) blot(L.hub.x, L.hub.y, L.sd * 6 + 20);
       });
-      comp.papers.forEach((q) => {
-        if (only && !q.p.lines.includes(only)) return;
-        const e = ease(prog(q.group));
-        if (e > 0) blot(q.x, q.y, (q.rad + 14) * e);
-      });
-    }
-
-    /* the entrance: the ground fades in, then each island blooms from its core */
-    function reveal() {
-      cancelAnimationFrame(raf);
-      const sched = {};
-      comp.islands.forEach((d, i) => (sched[d.key] = { start: 450 + i * 280, dur: 1500 }));
-      comp.links.forEach((L) => {
-        const s = Math.max(...L.lines.map((id) => sched["i:" + id].start));
-        sched[L.key] = { start: s + 900, dur: 1100 };
-      });
-      const end = Math.max(...Object.values(sched).map((v) => v.start + v.dur), 900);
-      const prog = (t) => (key) => { const s = sched[key]; return s ? clamp01((t - s.start) / s.dur) : 1; };
-      const t0 = performance.now();
-      const frame = (now) => {
-        const t = now - t0;
-        ctx.globalAlpha = 1; ctx.fillStyle = LINEN; ctx.fillRect(0, 0, W, H);
-        ctx.globalAlpha = ease(clamp01(t / 700)); ctx.drawImage(base, 0, 0, W, H); ctx.globalAlpha = 1;
-        drawMask(prog(t), null);
-        tmpX.save(); tmpX.setTransform(1, 0, 0, 1, 0, 0);
-        tmpX.globalCompositeOperation = "copy"; tmpX.drawImage(final, 0, 0);
-        tmpX.globalCompositeOperation = "destination-in"; tmpX.drawImage(maskC, 0, 0);
-        tmpX.restore();
-        ctx.drawImage(tmpC, 0, 0, W, H);
-        if (t < end) raf = requestAnimationFrame(frame);
-        else finish();
-      };
-      raf = requestAnimationFrame(frame);
-    }
-    function finish() {
-      draw();
-      host.classList.add("is-ready");
+      comp.papers.forEach((q) => { if (q.p.lines.includes(only)) blot(q.x, q.y, q.rad + 14); });
     }
     function draw() {
+      if (!final) return;
       ctx.globalAlpha = 1;
       ctx.drawImage(final, 0, 0, W, H);
       if (veil > 0 && filter) {
-        drawMask(() => 1, filter);
-        // a linen veil over everything except the chosen theme
+        drawMask(filter);
         tmpX.save(); tmpX.setTransform(1, 0, 0, 1, 0, 0);
         tmpX.globalCompositeOperation = "copy";
         tmpX.fillStyle = `rgba(239,235,225,${0.8 * veil})`; tmpX.fillRect(0, 0, tmpC.width, tmpC.height);
@@ -472,15 +457,13 @@
         tmpX.drawImage(maskC, 0, 0);
         tmpX.restore();
         ctx.drawImage(tmpC, 0, 0, W, H);
-        comp.border.forEach((d) => dab(ctx, d));               // the frame stays as painted
-        ctx.globalAlpha = 1;
       }
     }
     function setFilter(id) {
       const from = veil, to = id ? 1 : 0;
       if (id) filter = id;
       cancelAnimationFrame(raf);
-      const t0 = performance.now(), dur = REDUCED ? 0 : 380;
+      const t0 = performance.now(), dur = REDUCED ? 0 : 320;
       const step = (now) => {
         const k = dur ? clamp01((now - t0) / dur) : 1;
         veil = from + (to - from) * ease(k);
@@ -489,7 +472,6 @@
         else if (!id) filter = null;
       };
       raf = requestAnimationFrame(step);
-      Object.values(names).forEach((el) => el.classList.toggle("is-dim", !!id && el.dataset.line !== id));
       overlay.querySelectorAll(".paper-hit").forEach((b) => { b.hidden = !!id && !b.dataset.lines.split(" ").includes(id); });
     }
 
@@ -510,15 +492,16 @@
       const gy = comp.islands.reduce((s, d) => s + d.c.y, 0) / (comp.islands.length || 1);
       comp.islands.forEach((d) => {
         const el = document.createElement("span");
-        el.className = "island-name" + (mode === "framed" ? " is-on is-fixed" : "");
+        el.className = "island-name";
         el.dataset.line = d.id;
         el.textContent = d.name;
         overlay.appendChild(el);
         let ox = d.c.x - gx, oy = d.c.y - gy;
-        if (comp.islands.length === 1) { ox = 0; oy = -1; }
+        if (comp.islands.length === 1 || mode === "strip") { ox = 0; oy = d.c.y > H / 2 ? 1 : -1; }
         const len = Math.hypot(ox, oy) || 1, half = el.offsetWidth / 2 + 14;
-        el.style.left = `${Math.max(half, Math.min(W - half, d.c.x + (ox / len) * d.s * 2.1))}px`;
-        el.style.top = `${Math.max(30, Math.min(H - 30, d.c.y + (oy / len) * d.s * 2.1))}px`;
+        const reach = mode === "strip" ? d.s * 1.2 : d.s * 2.1;
+        el.style.left = `${Math.max(half, Math.min(W - half, d.c.x + (ox / len) * reach))}px`;
+        el.style.top = `${Math.max(18, Math.min(H - 18, d.c.y + (oy / len) * reach))}px`;
         names[d.id] = el;
       });
       comp.papers.forEach((q) => {
@@ -548,12 +531,12 @@
       caption.hidden = false;
       const half = caption.offsetWidth / 2;
       caption.style.left = `${Math.max(half + 10, Math.min(W - half - 10, q.x))}px`;
-      const below = q.y < caption.offsetHeight + 30;
+      const below = q.y < caption.offsetHeight + 30 && (mode === "full" || q.y < H / 2);
       caption.classList.toggle("below", below);
       caption.style.top = `${below ? q.y + q.rad : q.y - q.rad}px`;
-      if (mode === "full") highlight(p.lines);
+      highlight(p.lines);
     }
-    function hide() { caption.hidden = true; pinned = null; if (mode === "full") highlight([]); }
+    function hide() { caption.hidden = true; pinned = null; highlight([]); }
     function hideSoon() {
       hideTimer = setTimeout(() => { if (!caption.matches(":hover")) { hide(); islandAt(px, py); } }, 260);
     }
@@ -566,7 +549,7 @@
       Object.entries(names).forEach(([id, el]) => el.classList.toggle("is-on", ids.includes(id)));
     }
     function islandAt(x, y) {
-      if (mode !== "full" || !comp || !caption.hidden) return;
+      if (!comp || !caption.hidden) return;
       const ids = comp.islands.filter((d) => d.blobs.some((b) => b.wgt === 1 && Math.hypot(x - b.x, y - b.y) < b.sd * 2.2)).map((d) => d.id);
       if (ids.join() !== lit.join()) highlight(ids);
     }
@@ -575,8 +558,9 @@
       px = e.clientX - rect.left; py = e.clientY - rect.top;
       islandAt(px, py);
     }, { passive: true });
+    host.addEventListener("pointerleave", () => { if (caption.hidden) highlight([]); });
 
-    /* framed mode: theme buttons under the painting filter the paper list */
+    /* strip mode: theme buttons under the painting filter the paper list */
     if (linesBox) {
       linesBox.innerHTML = "";
       LINES.forEach((l) => {
@@ -598,14 +582,9 @@
       });
     }
 
-    /* go */
+    /* go: the home page paints itself in; the research strip is simply there */
     build();
-    ctx.fillStyle = LINEN; ctx.fillRect(0, 0, W, H);
-    const start = () => (REDUCED ? finish() : reveal());
-    if (mode === "framed" && "IntersectionObserver" in window) {
-      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); start(); } }, { threshold: 0.3 });
-      io.observe(host);
-    } else start();
+    if (mode === "full" && !REDUCED) entrance(); else paintAll();
 
     let lastW = W, lastH = H, rt;
     new ResizeObserver(() => {
@@ -615,36 +594,39 @@
         // ignore small height changes from mobile browser toolbars
         if (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < (mode === "full" ? 120 : 2)) return;
         lastW = w; lastH = h;
-        cancelAnimationFrame(raf);
         build();
         veil = filter ? 1 : 0;
-        finish();
+        paintAll();
       }, 150);
     }).observe(host);
   }
 
   /* ---------- painted bands and the CV trail ---------- */
-  function paintBand(c) {
-    const W = c.clientWidth, H = c.clientHeight;
-    if (!W || !H) return;
+  function hiDPI(c, W, H) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    return ctx;
+  }
+  function paintBand(c) {
+    const W = c.clientWidth, H = c.clientHeight;
+    if (!W || !H) return;
+    const ctx = hiDPI(c, W, H);
     const r = rng(strHash(c.dataset.seed || location.pathname));
     const fadeX = Math.min(120, W * 0.15);
     const keep = (x, y) => Math.max(0, Math.min(1, x / fadeX, (W - x) / fadeX) * Math.min(1, (1 - Math.abs(y / H - 0.5) * 2) * 1.7));
-    groundDabs(W, H, r, 4.4, keep).forEach((d) => dab(ctx, d));
+    groundDabs(W, H, r, 3.5, keep).forEach((d) => dab(ctx, d));
     const tones = (c.dataset.tones || "").split(",").map((s) => s.trim()).filter((s) => /^#[0-9a-f]{6}$/i.test(s));
     tones.forEach((tone, k) => {
       const fam = family(tone);
       const cx = tones.length === 1 ? W * 0.16 : W * (0.12 + (0.76 * k) / (tones.length - 1));
       const sx = Math.min(W * 0.12, 160);
-      const m = Math.round(sx * H * 0.06);
+      const m = Math.round(sx * H * 0.1);
       for (let i = 0; i < m; i++) {
         const x = cx + gauss(r) * sx, y = H / 2 + gauss(r) * H * 0.16, roll = r(), pick = r(), big = r();
         if (r() > keep(x, y)) continue;
-        dab(ctx, { x, y, rx: 1.9 + big * 1.2, ry: 1.3 + big * 0.6, rot: strokeAngle(x, y), col: roll < 0.08 ? fam.comp[0] : roll < 0.22 ? fam.light[0] : fam.main[Math.floor(pick * fam.main.length)], a: 0.95 });
+        dab(ctx, { x, y, rx: 1.35 + big * 0.95, ry: 0.9 + big * 0.55, rot: strokeAngle(x, y), col: roll < 0.08 ? fam.comp[0] : roll < 0.22 ? fam.light[0] : fam.main[Math.floor(pick * fam.main.length)], a: 0.95 });
       }
     });
     ctx.globalAlpha = 1;
@@ -654,11 +636,8 @@
     let c = list.querySelector("canvas.trail");
     if (!c) { c = document.createElement("canvas"); c.className = "trail"; c.setAttribute("aria-hidden", "true"); list.prepend(c); }
     const W = list.clientWidth, H = 64;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     c.style.height = `${H}px`;
-    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
-    const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
+    const ctx = hiDPI(c, W, H);
     const lr = list.getBoundingClientRect();
     const stops = [...list.querySelectorAll("[data-stop]")].map((el, i) => {
       const b = el.getBoundingClientRect();
@@ -668,18 +647,19 @@
     const r = rng(2028);
     const last = stops[stops.length - 1];
     const keep = (x, y) => Math.max(0, Math.min(1, x / 60, (last.x + 40 - x) / 60) * Math.min(1, (1 - Math.abs(y / H - 0.5) * 2) * 1.6));
-    groundDabs(W, H, r, 4.2, keep).forEach((d) => dab(ctx, d));
+    groundDabs(W, H, r, 3.4, keep).forEach((d) => dab(ctx, d));
     for (let i = 0; i < stops.length - 1; i++) {
       const A = stops[i], B = stops[i + 1], len = B.x - A.x;
-      const m = Math.round(len * 3);
+      const m = Math.round(len * 5);
       for (let k = 0; k < m; k++) {
-        const t = r(), y = H / 2 + Math.sin(t * Math.PI * 2) * 4 + gauss(r) * 3.4, skip = r(), pick = r(), roll = r(), rot = (r() - 0.5) * 0.7;
+        const t = r(), y = H / 2 + Math.sin(t * Math.PI * 2) * 4 + gauss(r) * 3.2, skip = r(), pick = r(), roll = r(), rot = (r() - 0.5) * 0.7;
         if (B.next && skip < t * 0.7) continue;                 // the road ahead is still being painted
         const fam = pick < t ? B.fam : A.fam;
-        dab(ctx, { x: A.x + len * t, y, rx: 1.9 + roll * 1.2, ry: 1.3 + roll * 0.6, rot, col: roll < 0.15 ? fam.light[0] : fam.main[Math.floor(roll * fam.main.length)], a: 0.95 });
+        dab(ctx, { x: A.x + len * t, y, rx: 1.35 + roll * 0.95, ry: 0.9 + roll * 0.55, rot, col: roll < 0.15 ? fam.light[0] : fam.main[Math.floor(roll * fam.main.length)], a: 0.95 });
       }
     }
-    stops.forEach((s) => paintPaper(ctx, { x: s.x, y: s.y, rad: 8, rot: 0, fams: [s.fam], p: { type: s.next ? "preprint" : "article" } }));
+    // degrees as clear marks on top of the trail
+    stops.forEach((s) => paperDabs({ x: s.x, y: s.y, rad: 9, rot: 0, fams: [s.fam], p: { type: s.next ? "preprint" : "article" } }).forEach((d) => dab(ctx, d)));
     ctx.globalAlpha = 1;
   }
 
@@ -688,12 +668,12 @@
     document.querySelectorAll("[data-painting]").forEach((c) => Painting(c));
     const bands = [...document.querySelectorAll("canvas[data-dabs]")];
     const trails = [...document.querySelectorAll("[data-trail]")];
-    const paintAll = () => { bands.forEach(paintBand); trails.forEach(paintTrail); };
-    paintAll();
+    const paintSmall = () => { bands.forEach(paintBand); trails.forEach(paintTrail); };
+    paintSmall();
     let lastW = window.innerWidth, rt;
     window.addEventListener("resize", () => {
       clearTimeout(rt);
-      rt = setTimeout(() => { if (Math.abs(window.innerWidth - lastW) > 1) { lastW = window.innerWidth; paintAll(); } }, 150);
+      rt = setTimeout(() => { if (Math.abs(window.innerWidth - lastW) > 1) { lastW = window.innerWidth; paintSmall(); } }, 150);
     });
   };
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(go);

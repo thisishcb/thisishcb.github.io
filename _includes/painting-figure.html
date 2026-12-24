@@ -1,16 +1,16 @@
 {%- comment -%}
-  The home-page painting, framed, drawn by assets/js/painting.js from
+  The home-page painting as a thin, still strip, drawn by assets/js/painting.js from
   _data/publications.yml + _data/lines.yml. Theme buttons filter the list.
 {%- endcomment -%}
-<figure class="framed">
+<figure class="framed framed--strip">
   <div class="framed__stage">
-    <canvas class="painting__canvas" data-painting="framed" role="img"
+    <canvas class="painting__canvas" data-painting="strip" role="img"
       aria-label="A pointillist painting of research themes as islands of colour, with each paper as a dark brushmark. Every paper is also listed below."></canvas>
     <div class="painting__overlay" data-overlay></div>
     <noscript><p class="framed__noscript">The painting needs JavaScript. Every paper is also listed below.</p></noscript>
   </div>
   <figcaption class="framed__label">
     <div class="framed__lines" data-painting-lines role="group" aria-label="Show one research theme"></div>
-    <p class="framed__key">Each island is a research theme and each dark brushmark a paper, larger with more citations. Papers on two themes sit on the bridge between them.</p>
+    <p class="framed__key">Islands are research themes; dark marks are papers, larger with more citations. Hover a mark to see the paper.</p>
   </figcaption>
 </figure>
