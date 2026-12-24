@@ -6,7 +6,7 @@
 :root {
   --canvas: #EFEBE1;      /* primed linen, shows between the dots */
   --ink: #2A2722;         /* text, a warm umber rather than black */
-  --muted: #6B6457;
+  --muted: #58524A;       /* ~6.5:1 on the linen */
   --serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
 }
 
