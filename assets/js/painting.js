@@ -424,19 +424,28 @@
     return out;
   }
   /** a paper when softened: a solid dark disc with a pale rim; two themes split it */
+  // a paper's mark has the shape of one brush dab, only bigger: an ellipse
+  // stretched like the dabs (MARK_LONG : MARK_SHORT) and turned with the brushwork
+  const MARK_LONG = 1.25, MARK_SHORT = 0.8;
   function softPaper(x, q, alpha = 1) {
-    const g = x.createRadialGradient(q.x, q.y, q.rad * 0.9, q.x, q.y, q.rad + 5);
+    const ang = q.ang ?? strokeAngle(q.x, q.y);
+    x.save();
+    x.translate(q.x, q.y); x.rotate(ang); x.scale(MARK_LONG, MARK_SHORT);
+    // in this frame the mark is a circle of radius rad; the transform makes it a dab
+    const rim = q.rad + 5 / MARK_SHORT;
+    const g = x.createRadialGradient(0, 0, q.rad * 0.9, 0, 0, rim);
     g.addColorStop(0, "rgba(251,246,233,0.9)"); g.addColorStop(1, "rgba(251,246,233,0)");
     x.globalAlpha = alpha; x.fillStyle = g;
-    x.beginPath(); x.arc(q.x, q.y, q.rad + 5, 0, Math.PI * 2); x.fill();
-    const k = q.fams.length;
+    x.beginPath(); x.arc(0, 0, rim, 0, Math.PI * 2); x.fill();
+    const k = q.fams.length;                                   // two themes: split across the stroke
     q.fams.forEach((f, i) => {
       x.fillStyle = q.p.type === "article" ? f.deep[0] : f.main[2];
-      x.beginPath(); x.moveTo(q.x, q.y);
-      x.arc(q.x, q.y, q.rad * 0.92, q.rot + (i * 2 * Math.PI) / k, q.rot + ((i + 1) * 2 * Math.PI) / k);
+      x.beginPath(); x.moveTo(0, 0);
+      x.arc(0, 0, q.rad * 0.92, Math.PI / 2 + (i * 2 * Math.PI) / k, Math.PI / 2 + ((i + 1) * 2 * Math.PI) / k);
       x.closePath(); x.fill();
     });
-    if (q.p.type === "preprint") { x.fillStyle = "rgba(251,246,233,0.9)"; x.beginPath(); x.arc(q.x, q.y, q.rad * 0.4, 0, Math.PI * 2); x.fill(); }
+    if (q.p.type === "preprint") { x.fillStyle = "rgba(251,246,233,0.9)"; x.beginPath(); x.arc(0, 0, q.rad * 0.4, 0, Math.PI * 2); x.fill(); }
+    x.restore();
   }
   // small canvases (bands, trail, error glyph) keep a copy of their dots and swap
   const snaps = new WeakMap();
@@ -813,7 +822,7 @@
     ctx.globalAlpha = 1;
     // degrees as clear marks on top of the trail: brushwork, or solid discs when softened
     settle(c, (x, soft) => stops.forEach((s) => {
-      const q = { x: s.x, y: s.y, rad: 9, rot: 0, fams: [s.fam], p: { type: s.next ? "preprint" : "article" } };
+      const q = { x: s.x, y: s.y, rad: 9, rot: 0, ang: 0, fams: [s.fam], p: { type: s.next ? "preprint" : "article" } };
       if (soft || PAPER_MARK === "disc") softPaper(x, q); else paperDabs(q).forEach((d) => dab(x, d));
     }));
   }
