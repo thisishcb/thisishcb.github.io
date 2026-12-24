@@ -94,8 +94,9 @@ body.painting-page {
 .label p { margin: 0; }
 .label__artist { font-weight: 560; font-size: 1.07em; }
 .label__title cite { font-style: italic; }
-/* four groups, a little apart: who (name, role, programme), the work
-   (title, medium), its size (works, citations), how to look (hint) */
+/* groups, a little apart: who (name, role, programme), the work
+   (title, themes), how to look (hint). .label__size = the optional
+   works/citations line, currently off */
 .label__credit, .label__program, .label__medium, .label__size { color: var(--muted); }
 .label__credit { margin-top: 0.1em !important; }
 .label__title { margin-top: 0.75em !important; }
@@ -158,4 +159,9 @@ body.painting-page {
 }
 @media (max-width: 600px) {
   .soften { right: 12px; bottom: 12px; font-size: 0.86rem; padding: 6px 12px 6px 8px; }
+}
+
+/* printing: no on-screen controls on paper */
+@media print {
+  .soften { display: none !important; }
 }

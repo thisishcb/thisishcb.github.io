@@ -3,7 +3,6 @@ layout: canvas
 title: Home
 ---
 {%- assign prof = site.data.profile -%}
-{%- assign stats = prof.scholar_stats -%}
 
 <main class="painting" id="main">
   <canvas class="painting__canvas" data-painting role="img"
@@ -22,14 +21,16 @@ title: Home
         {%- if forloop.first -%}{{ t.name }}{%- else -%}{{ t.name | downcase }}{%- endif -%}
         {%- unless forloop.last -%}{%- if forloop.rindex == 2 -%}{%- if themes.size > 2 -%},{%- endif %} and {% else -%}, {% endif -%}{%- endunless -%}
       {%- endfor -%}, on an embedding</p>
-    <p class="label__size">{{ site.data.publications.size }} works, {{ stats.citations }} citations</p>
     <p class="label__hint">Hover an island for its theme, or a mark for its paper.</p>
     <nav class="label__nav" aria-label="Main">
+      <a href="{{ '/about/' | relative_url }}">About</a>
       <a href="{{ '/research/' | relative_url }}">Research</a>
       <a href="{{ '/cv/' | relative_url }}">CV</a>
       <a href="{{ '/blog/' | relative_url }}">Blog</a>
       {% if site.links.scholar != "" %}<a href="{{ site.links.scholar }}" rel="me noopener">Scholar</a>{% endif %}
       {% if site.links.github != "" %}<a href="{{ site.links.github }}" rel="me noopener">GitHub</a>{% endif %}
+      {% if site.links.linkedin != "" %}<a href="{{ site.links.linkedin }}" rel="me noopener">LinkedIn</a>{% endif %}
+      {% if site.links.email and site.links.email != "" %}{% assign em = site.links.email | replace: "@", "&#64;" | replace: ".", "&#46;" %}<a href="mailto:{{ em }}">Email</a>{% endif %}
     </nav>
   </aside>
 </main>

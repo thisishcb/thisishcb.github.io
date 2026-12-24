@@ -2,12 +2,15 @@
 - title: Home
   url: /
   color: red
+- title: About
+  url: /about/
+  color: red
 - title: Research
   url: /research/
   color: blue
 - title: CV
   url: /cv/
-  color: yellow
+  color: green
 - title: Blog
   url: /blog/
   color: ink

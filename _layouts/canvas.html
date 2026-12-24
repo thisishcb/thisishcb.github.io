@@ -16,7 +16,7 @@
 <body class="painting-page">
   {{ content }}
   {% include soften.html %}
-  <script type="application/json" id="research-data">{"lines": {{ site.data.lines | jsonify }}, "palette": {{ site.data.palette | jsonify }}, "pubs": {{ site.data.publications | jsonify }}}</script>
+  <script type="application/json" id="research-data">{"lines": {{ site.data.lines | jsonify }}, "palette": {{ site.data.palette | jsonify }}, "pubs": {{ site.data.publications | jsonify }}, "showCited": {{ site.show_citations | default: false | jsonify }}}</script>
   <script src="{{ '/assets/js/painting.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 </body>
 </html>

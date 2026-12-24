@@ -7,15 +7,14 @@ scholar_stats:
   updated: "Dec 2026"
 
 role: Ph.D. candidate
-program: Computer Science & Informatics and Biomedical Informatics
+program: Computer Science & Informatics | Biomedical Informatics
 institution: Emory University
 lab: Bhasin Systems Biomedicine Lab
 advisor: Manoj Bhasin
 location: Atlanta, GA
 
-bio: >-
-  I build computational methods and web tools for single-cell genomics. With
-  the Bhasin Systems Biomedicine Lab at Emory, I work on single-cell atlases of
-  pediatric cancers and healthy tissue, survival analysis platforms that link
-  single-cell signatures to patient outcomes, and immune profiling for pediatric
-  brain tumor immunotherapy trials.
+# About page photo: put the image in assets/ (e.g. assets/photo.jpg) and set
+# photo: "/assets/photo.jpg". Portrait works best (shown 4:5). "" = no photo.
+photo: ""
+photo_alt: "Chenbin Huang"
+

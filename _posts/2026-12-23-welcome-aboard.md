@@ -1,9 +1,10 @@
 ---
 title: "Welcome aboard: how this blog works"
 summary: "A first stop on the line, and a cheat sheet for writing posts in Markdown."
-line: red            # red | blue | yellow | ink: the colour of the painted band under the title
+line: red            # red | blue | green | ink: the colour of the painted band under the title
 tags: [meta, markdown]
 math: true           # turn on KaTeX for this post (leave out if not needed)
+published: false
 ---
 
 This site is built with Jekyll, so **every post is just a Markdown file** in

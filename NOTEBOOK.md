@@ -46,7 +46,7 @@ Edit `_data/publications.yml`. Put it in the right year block, **newest first**.
   tool: "https://..."         # optional: adds "Open the web tool"
   lines: [blue]               # research categories, see §1.2 (one or more ids)
   type: article               # article | abstract | poster | preprint
-  first_author: true          # optional
+  first_author: true          # optional; not shown (your name is bold)
   featured: true              # optional: slightly bigger mark (8%)
 ```
 
@@ -64,8 +64,7 @@ What the painting does with it, automatically:
 | `abstract`, `poster` | solid, mid shade |
 | `preprint` | mid shade with a pale streak down the middle |
 
-Mark size comes from `cited:` (see §2.2). The "17 works" count on the home page
-is just the number of entries, so it updates itself.
+Mark size comes from `cited:` (see §2.2).
 
 Not in the published site: in-submission work. Leave it out until it's out.
 
@@ -91,12 +90,14 @@ button and bridges, and its name joins the themes sentence on the home page.
 
 - **Colour** = its position in `lines.yml`: 1st line gets the 1st colour in
   `_data/palette.yml`, 2nd the 2nd, and so on (8 colours, then they repeat).
-  `color:` in `lines.yml` is ignored on this branch.
+  Now: `red` = vermilion, `blue` = ultramarine, `green` = viridian; the ids
+  are just names chosen to match (there is no `color:` field on this branch).
+  A 4th theme would be violet, then orange, teal, rose, ochre.
 - **Careful:** reordering `lines.yml` recolours everything. Add new lines at
   the end.
 - To change a category's colour, change the hex at its position in
   `palette.yml`. Note the first three colours also feed the page bands
-  (`line: red | blue | yellow` = palette 1 / 2 / 3).
+  (`line: red | blue | green` = palette 1 / 2 / 3).
 - A line with no papers yet still gets a small island (and a button showing
   0), so you can add a future direction before its first paper.
 - Island size grows with its number of papers, within limits.
@@ -105,8 +106,16 @@ button and bridges, and its name joins the themes sentence on the home page.
 
 ### Update citation numbers
 
+Citation numbers are hidden on the site (`show_citations: false` in
+`_config.yml`; set `true` to show them in the research list and paper popups).
+`cited:` still sets how big each paper's mark is, so updating it now and then
+is optional.
+
 - Per paper: `cited:` in `_data/publications.yml` (changes mark size).
-- Total on the home label: `scholar_stats.citations` in `_data/profile.yml`.
+- Total: `scholar_stats.citations` in `_data/profile.yml` (not shown right now;
+  the "N works, N citations" line was taken off the home label. To bring it
+  back, add to `index.html` under the themes line:
+  `<p class="label__size">{{ site.data.publications.size }} works, {{ site.data.profile.scholar_stats.citations }} citations</p>`).
 
 Copy both from Google Scholar now and then; nothing syncs automatically.
 
@@ -118,7 +127,7 @@ New file `_posts/YYYY-MM-DD-short-title.md`:
 ---
 title: "Post title"
 summary: "One-line teaser for the list."
-line: blue        # colour of the band under the title: red | blue | yellow | all
+line: blue        # colour of the band under the title: red | blue | green | all
 tags: [notes]
 math: true        # optional, turns on KaTeX ($x^2$)
 ---
@@ -130,16 +139,49 @@ Markdown here. Images go in assets/img/ and are linked as /assets/img/name.png
 
 `_data/cv.yml`. Education entries are the stops on the painted trail; give the
 one in progress `status: expected` and it gets the hollow mark and the fading
-road. Experience entries take `line: red | blue | yellow` for the colour of
+road. Experience entries take `line: red | blue | green` for the colour of
 their brushmark.
+
+**PDF download:** save the PDF as `assets/cv.pdf` and set
+`cv_pdf: "/assets/cv.pdf"` under `links:` in `_config.yml` (restart the preview
+server after editing `_config.yml`). That shows "Download the CV (PDF)" under
+the heading and "Download the PDF" at the bottom of the CV page (not in the
+footer). To update it, replace the file under the same name. Empty `""`
+hides both. The PDF is public once pushed, so keep contact details out of it.
+`cv_pdf_updated:` (next to `cv_pdf`) is the date shown as "updated ..." beside
+the top link: change it by hand whenever you replace the PDF. Right now
+`assets/cv.pdf` is a blank placeholder page.
+
+### About page
+
+`about/index.html`. It's empty on purpose: write in Markdown between
+`{% capture about %}` and `{% endcapture %}` (blank lines between paragraphs,
+`## ` for headings). While it's empty, the published page shows just the
+heading and the contact list; the local preview shows a reminder.
+
+**Contact list:** under the text, filled from `links:` in `_config.yml`
+(email, LinkedIn, Scholar, GitHub, ORCID, lab); empty ones are left out. The
+local preview shows a hint for empty email/LinkedIn. Edit `_includes/contact.html`
+to change labels or order.
+
+**Photo:** put the image in `assets/` and set `photo: "/assets/photo.jpg"` in
+`_data/profile.yml` (portrait, shown at 4:5, cropped to fill; ~800×1000 px is
+plenty). It sits to the right of the text, above it on phones. Until then the
+local preview shows a dashed "Photo goes here" box; the published site shows
+nothing.
 
 ### Bio, role, name, profile links
 
 - Bio, role, lab: `_data/profile.yml`. The home label shows `role`,
   `institution` and `program` (one line each); the themes sentence under
   "Research themes" is built from the `name:`s in `_data/lines.yml`.
-- Name, tagline, Scholar/GitHub links: `_config.yml` (empty `""` hides a link)
-- No email, phone or address on the site, on purpose.
+- Name, tagline and links under `links:` in `_config.yml`: Scholar, GitHub,
+  LinkedIn (`linkedin:` full profile URL), Email (`email:` address only, no
+  "mailto:"). Empty `""` hides a link. They show in the footer of every page
+  and in the home label (Scholar, GitHub, LinkedIn, Email).
+- The email address is written with its characters encoded so simple spam bots
+  don't read it; it still works as a normal link. Use a work or site-only
+  address rather than a personal one. No phone or address on the site.
 
 ---
 
@@ -212,6 +254,15 @@ original wide glow.
   Smaller step = denser (and slower).
 - Island dabs: `rx: 1.35 + r() * 0.95, ry: 0.9 + r() * 0.55`; how many:
   `0.85 * d.s * d.s`.
+
+### Browser cost (checked Dec 2026)
+
+Light: ~21 KB of script, 60 fps entrance, nothing runs once painted. The main
+cost is memory for full-screen canvases, so `painting.js` makes them only when
+needed and releases them after use (`free()`): the soft canvas only when
+soften is on, the research filter veil only when a theme button is pressed,
+the paint layers once they are merged. If you add a new full-size canvas,
+do the same.
 
 ### Entrance animation
 

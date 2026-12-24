@@ -1,22 +1,34 @@
 # ---------------------------------------------------------------
 #  Publications — newest first. Keep this order; the pages group by year.
 #
-#  lines:   ids from _data/lines.yml, e.g. [blue] or [blue, yellow].
+#  lines:   ids from _data/lines.yml, e.g. [blue] or [blue, green].
 #           Two neighbouring lines = the lines bend to meet (interchange).
 #           Lines further apart, or 3+ lines = a tall transfer station.
-#  type:    article | abstract | poster | preprint
+#  type:    article | abstract | poster | preprint | software
 #           (station shape on the map: article = circle,
 #            abstract/poster = square, preprint = triangle)
-#  first_author: true if you are first author (gets a ★)
+#  first_author: true if you are first author (kept as data; not shown)
 #  featured: true to show on the home page
 #  short:   optional label drawn next to the station on the metro map
 #  pmid:    PubMed ID (lets the weekly PubMed check recognise the paper)
+#  tool:    web tool link ("Open the web tool"); code: source link ("Source code")
 #  doi / url: link target (doi wins). Leave both out and the site links
 #           to a Google Scholar search for the title.
 #  Source: Google Scholar profile + CV, Dec 2026.
 # ---------------------------------------------------------------
 
 # ---- 2026 ----
+- title: "palettome: Hierarchy-Aware, Interactively Editable Color Palettes for Clusters"
+  authors: "C Huang"
+  venue: "R package on CRAN, version 1.0.1"
+  year: 2026
+  cited: 0
+  doi: "10.32614/CRAN.package.palettome"
+  code: "https://github.com/thisishcb/Palettome"
+  lines: [green]
+  type: software
+  first_author: true
+
 - title: "Survival Genie 2: a next-generation web server for targeted and single-cell-based survival analyses"
   authors: "C Huang, ME Michaud, H Mumme, SS Bhasin, MK Bhasin"
   venue: "Genome Medicine 18, 100"
@@ -25,7 +37,7 @@
   doi: "10.1186/s13073-026-01651-9"
   pmid: "42092983"
   tool: "https://bhasinlab.bmi.emory.edu/SurvivalGenie2/home"
-  lines: [blue, yellow]
+  lines: [blue, green]
   type: article
   first_author: true
   featured: true
@@ -68,7 +80,7 @@
   doi: "10.1038/s41467-025-59362-5"
   pmid: "40316535"
   tool: "https://bhasinlab.bmi.emory.edu/PediatricSCAtlas/"
-  lines: [blue, yellow]
+  lines: [blue, green]
   type: article
   featured: true
   short: "Leukemia atlas"
@@ -115,7 +127,7 @@
   venue: "Blood 144, 4302"
   year: 2024
   cited: 0
-  lines: [blue, yellow]
+  lines: [blue, green]
   type: abstract
 
 - title: "IMMU-09. Phase 2 trial using indoximod-based chemo-immunotherapy for patients with childhood brain cancer: interim analysis of the GCC1949 study (NCT04049669)"
@@ -165,12 +177,12 @@
   venue: "Blood 140 (Supplement 1), 2278–2279"
   year: 2022
   cited: 4
-  lines: [blue, yellow]
+  lines: [blue, green]
   type: abstract
 
 # ---- undated ----
 - title: "PedSCAtlas: An Interactive Online Resource of Integrated Pediatric Cancers and Healthy Samples Single-Cell Data"
   authors: "HL Mumme, M Nawaz, BE Thomas, C Huang, K Imbach, D DeRyckere, et al."
   venue: "Preprint"
-  lines: [blue, yellow]
+  lines: [blue, green]
   type: preprint

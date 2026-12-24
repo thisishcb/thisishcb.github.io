@@ -1,4 +1,4 @@
-# chenbinhuang.github.io
+# thisishcb.github.io
 
 Personal site of Chenbin Huang. Jekyll on GitHub Pages: push and GitHub
 Pages rebuilds it.
@@ -64,7 +64,7 @@ Add `_posts/YYYY-MM-DD-title.md`:
 ---
 title: "My post"
 summary: "Teaser for the list."
-line: blue        # red | blue | yellow | ink: colour of the band under the title
+line: blue        # red | blue | green | ink: colour of the band under the title
 tags: [notes]
 math: true        # optional, enables KaTeX
 ---
@@ -90,7 +90,7 @@ Append to `_data/lines.yml`:
 - id: spatial              # short id used in publications.yml
   name: Spatial omics      # shown in the legend and cards
   blurb: One or two sentences about the direction.
-  # color: "#3E9B4F"       # optional (Mondrian style); otherwise the next colour in _data/palette.yml
+  # colour: the next one in _data/palette.yml, by position in this list
 ```
 
 Then tag papers with `lines: [spatial]`. The new line gets the next colour in
@@ -131,7 +131,7 @@ It searches PubMed for `"Huang, Chenbin"[Author]` and skips anything already in
 `_data/publications.yml` (matched by PMID, DOI or title). For each new paper you
 choose:
 
-- **y**: add it, then type its research line(s), e.g. `blue, yellow`
+- **y**: add it, then type its research line(s), e.g. `blue, green`
 - **s**: skip for now (it'll be suggested again next time)
 - **n**: never suggest it again (its PMID goes in `scripts/pubmed_ignore.txt`)
 

@@ -7,7 +7,7 @@ description: >-
   Chenbin Huang — Ph.D. candidate in Computer Science & Informatics and
   Biomedical Informatics at Emory University. Single-cell atlases, survival analysis
   tools and immune profiling for pediatric cancer.
-url: "https://chenbinhuang.github.io"
+url: "https://thisishcb.github.io"
 baseurl: ""
 lang: en
 
@@ -17,11 +17,17 @@ author:
 # Public links shown on the site. Leave a value empty ("") to hide it.
 links:
   scholar: "https://scholar.google.com/citations?user=qaSq3QEAAAAJ&hl=en"
-  github: "https://github.com/ChenbinHuang"
+  github: "https://github.com/thisishcb"
   lab: "https://bhasinlab.bmi.emory.edu/"
-  orcid: ""
-  linkedin: ""
-  cv_pdf: ""          # e.g. "/assets/cv.pdf" after you drop the PDF in assets/
+  orcid: "https://orcid.org/0000-0002-2179-2217"
+  linkedin: "https://www.linkedin.com/in/chenbin-huang-5013261aa/"        # full profile URL, e.g. "https://www.linkedin.com/in/..."
+  email: "chenbin [dot] huang [at] emory [dot] edu"           # e.g. "name@emory.edu"; shown as a mail link ("" hides it)
+  cv_pdf: ""     # "" hides the CV download links
+  cv_pdf_updated: 2026-12-24   # shown as "updated ..." next to the link; change it when you replace the PDF
+
+# Citation numbers next to papers (research list, paper popups). Off because
+# they go stale; `cited:` in _data/publications.yml still sizes the marks.
+show_citations: false
 
 # ---------------------------------------------------------------
 #  Build settings (GitHub Pages compatible — no custom plugins)

@@ -1,23 +1,24 @@
-# Research "lines" on the metro map. Order = top-to-bottom on the map.
+# Research themes (islands on the painting).
+# Colour = position in this list: 1st theme gets the 1st colour in
+# _data/palette.yml (vermilion red), 2nd the 2nd (ultramarine blue), 3rd the
+# 3rd (viridian green), and so on. The ids say which colour each one shows now;
+# if you reorder this list, the colours move with the position, not the id.
 # A paper on two lines becomes an interchange station, so keep
-# interchanges between neighbouring lines (red+blue, blue+yellow).
+# interchanges between neighbouring lines (red+blue, blue+green).
 - id: red
   name: Immunotherapy
-  color: "#D9352A"
   blurb: >-
     Immune profiling for indoximod-based chemo-immunotherapy trials in
     pediatric brain tumors: single-cell RNA and TCR sequencing of circulating
     T cells, clonal expansion, and outcome analyses.
 - id: blue
   name: Single-cell atlases
-  color: "#1F4FA3"
   blurb: >-
     Integrated single-cell maps of pediatric leukemia, myeloma, diabetic foot
     ulcers and healthy bone marrow, used to find disease-enriched signatures
     and cell states tied to outcomes.
-- id: yellow
+- id: green
   name: Tools & web servers
-  color: "#F2C318"
   blurb: >-
     Software that puts these data in other people's hands: Survival Genie 2,
     the Pediatric Single-cell Cancer Atlas (PedSCAtlas), and CAR-Machine for

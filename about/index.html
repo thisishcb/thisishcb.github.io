@@ -1,0 +1,34 @@
+---
+layout: page
+title: About
+heading: About me
+line: red
+---
+{%- comment -%}
+  Write your About text in Markdown between "capture about" and "endcapture".
+  Blank lines separate paragraphs; lines starting with ## are headings.
+{%- endcomment -%}
+{% capture about %}
+
+{% endcapture %}
+{%- assign about = about | strip -%}
+
+{%- assign prof = site.data.profile -%}
+{%- assign show_slot = false -%}
+{%- if prof.photo != "" or jekyll.environment == "development" -%}{%- assign show_slot = true -%}{%- endif -%}
+<section class="wrap about{% if show_slot %} about--photo{% endif %}">
+  <div class="about__text">
+    {%- if about != "" %}
+    <div class="prose">{{ about | markdownify }}</div>
+    {%- elsif jekyll.environment == "development" %}
+    <div class="prose about__todo"><p>Your About text goes here: write it in <code>about/index.html</code> (only shown in the local preview).</p></div>
+    {%- endif %}
+    {% include contact.html %}
+  </div>
+  {%- if prof.photo != "" %}
+  <figure class="about__photo"><img src="{{ prof.photo | relative_url }}" alt="{{ prof.photo_alt }}" width="800" height="1000"></figure>
+  {%- elsif jekyll.environment == "development" %}
+  {%- comment -%} only in the local preview: shows where the photo will go {%- endcomment %}
+  <figure class="about__photo about__photo--empty" aria-hidden="true"><span>Photo goes here<br>set <code>photo:</code> in _data/profile.yml<br>(only shown in the local preview)</span></figure>
+  {%- endif %}
+</section>

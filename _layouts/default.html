@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="{{ '/assets/css/painting.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   {%- assign pal = site.data.palette %}
-  <style>:root { --red: {{ pal[0] }}; --blue: {{ pal[1] }}; --yellow: {{ pal[2] }}; }</style>
+  <style>:root { --red: {{ pal[0] }}; --blue: {{ pal[1] }}; --green: {{ pal[2] }}; }</style>
   {% feed_meta %}
   {% if page.math %}
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
@@ -30,7 +30,7 @@
   </main>
   {% include footer.html %}
   {% include soften.html %}
-  <script type="application/json" id="research-data">{"lines": {{ site.data.lines | jsonify }}, "palette": {{ site.data.palette | jsonify }}, "pubs": {{ site.data.publications | jsonify }}}</script>
+  <script type="application/json" id="research-data">{"lines": {{ site.data.lines | jsonify }}, "palette": {{ site.data.palette | jsonify }}, "pubs": {{ site.data.publications | jsonify }}, "showCited": {{ site.show_citations | default: false | jsonify }}}</script>
   <script src="{{ '/assets/js/painting.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   <script src="{{ '/assets/js/site.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 </body>

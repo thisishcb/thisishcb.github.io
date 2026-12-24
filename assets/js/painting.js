@@ -24,6 +24,7 @@
   "use strict";
   const dataEl = document.getElementById("research-data");
   const DATA = dataEl ? JSON.parse(dataEl.textContent) : { lines: [], palette: [], pubs: [] };
+  const SHOW_CITED = DATA.showCited === true;                     // show_citations in _config.yml
   const palette = DATA.palette && DATA.palette.length ? DATA.palette : ["#D9472B", "#2F4FA8", "#2E8B57"];
   const LINES = (DATA.lines || []).map((l, i) => ({ ...l, base: palette[i % palette.length] }));
   const IDX = Object.fromEntries(LINES.map((l, i) => [l.id, i]));
@@ -782,8 +783,9 @@
       W = host.clientWidth; H = host.clientHeight;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      softEl.width = canvas.width; softEl.height = canvas.height;
-      sctx = softEl.getContext("2d"); sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // memory: full-size canvases are made only when needed and released after use
+      // (the soft canvas when soften is on, the filter veil when a theme is picked)
+      softEl.width = softEl.height = 0; sctx = null;
       softFinal = null; softEl.classList.remove("is-ready");
       const label = mode === "full" ? document.querySelector(".label") : null;
       comp = compose(W, H, mode, label && W >= 700 ? label.offsetWidth : 0);
@@ -799,8 +801,7 @@
       discT = comp.papers.map(() => 0.74 + 0.14 * r());
       queue.sort((a, b) => a.t - b.t);
       final = null;
-      [maskC, maskX] = off();
-      [tmpC, tmpX] = off();
+      maskC = maskX = tmpC = tmpX = null;
       buildOverlay();
     }
     function compositeTo(x) {
@@ -841,10 +842,13 @@
       let fx; [final, fx] = off();
       fx.save(); fx.setTransform(1, 0, 0, 1, 0, 0); layers.forEach(([c]) => fx.drawImage(c, 0, 0)); fx.restore();
       layers.forEach(([, x]) => (x.globalAlpha = 1));
+      free(layers[2]);                                     // papers are in the finished image now
       if (isSoft()) buildSoft();
       draw();
       host.classList.add("is-ready");
     }
+    // release a canvas's pixels (a 0×0 canvas holds no memory)
+    function free(L) { if (L && L[0]) L[0].width = L[0].height = 0; }
     function buildSoft() {
       // ground into broad zones, islands and bridges into blobs, papers into solid marks
       // ground: a broad wash with drifting density; islands: washes that bleed into it
@@ -855,6 +859,9 @@
         // home page only: colour blended widely, so each island is one steady colour
         watercolor(layers[1][0], dpr, { cell: 3, rad: 2, lo: 0.06, hi: 0.18, rim: 0.1, bleed: 0.1, wobble: 0.14, blotch: mode === "full" ? 0 : 0.02, colorRad: mode === "full" ? HOME_COLOR_BLEND : 0, seed: 5 }),
       ];
+      free(layers[0]); free(layers[1]);                      // only needed to make the soft version
+      softEl.width = canvas.width; softEl.height = canvas.height;
+      sctx = softEl.getContext("2d"); sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       let fx; [softFinal, fx] = off();
       fx.save(); fx.setTransform(1, 0, 0, 1, 0, 0);
       fx.fillStyle = LINEN; fx.fillRect(0, 0, softFinal.width, softFinal.height);
@@ -906,6 +913,7 @@
       if (!final) return;
       const veiled = veil > 0 && filter;
       if (veiled) {
+        if (!maskC) { [maskC, maskX] = off(); [tmpC, tmpX] = off(); }
         drawMask(filter);
         tmpX.save(); tmpX.setTransform(1, 0, 0, 1, 0, 0);
         tmpX.globalCompositeOperation = "copy";
@@ -989,10 +997,11 @@
       const p = q.p;
       const bits = [p.venue, p.year].filter(Boolean).join(", ");
       caption.innerHTML =
-        `<p class="caption__title">${esc(p.title)}</p><p class="caption__meta">${esc(bits)}${p.cited ? `, cited by ${p.cited}` : ""}</p>` +
+        `<p class="caption__title">${esc(p.title)}</p><p class="caption__meta">${esc(bits)}${SHOW_CITED && p.cited ? `, cited by ${p.cited}` : ""}</p>` +
         `<p class="caption__lines">${p.lines.map((id) => `<span><i style="--c:${LINES[IDX[id]].base}"></i>${esc(LINES[IDX[id]].name)}</span>`).join("")}</p>` +
-        `<a href="${esc(linkFor(p))}" target="_blank" rel="noopener">Read the paper</a>` +
-        (p.tool ? `<a href="${esc(p.tool)}" target="_blank" rel="noopener">Open the web tool</a>` : "");
+        `<a href="${esc(linkFor(p))}" target="_blank" rel="noopener">${p.type === "software" ? "View the package" : "Read the paper"}</a>` +
+        (p.tool ? `<a href="${esc(p.tool)}" target="_blank" rel="noopener">Open the web tool</a>` : "") +
+        (p.code ? `<a href="${esc(p.code)}" target="_blank" rel="noopener">Source code</a>` : "");
       caption.hidden = false;
       if (current) current.classList.remove("is-current");
       current = q.hit || null;

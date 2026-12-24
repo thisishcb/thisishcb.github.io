@@ -2,7 +2,8 @@
 # the 1st colour, line 2 the 2nd, and so on (wrapping around).
 # Seurat's palette: each base colour becomes a family of nearby hues plus a
 # sprinkle of its complement when painted on the home page.
-# In this theme, `color:` in _data/lines.yml is ignored so content stays shared.
+# The theme ids in _data/lines.yml (red, blue, green) are named after the
+# colour they get here; the colour itself always comes from this list.
 - "#D9472B"   # vermilion
 - "#2F4FA8"   # ultramarine
 - "#2E8B57"   # viridian

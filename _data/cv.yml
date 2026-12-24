@@ -27,12 +27,12 @@ experience:
     org: Emory University
     note: "Instructor: Yana Bromberg"
     when: Jan – May 2024
-    line: yellow
+    line: green
   - role: Teaching Assistant · CS211 Introduction to Artificial Intelligence
     org: Emory University
     note: "Instructor: Nirmalya Thakur"
     when: Sep – Dec 2023
-    line: yellow
+    line: green
   - role: Research Assistant
     org: Biomedical Big Data Platform, SIAIS, ShanghaiTech University
     note: "Advisors: Lichun Jiang & Jie Zheng"
@@ -54,7 +54,7 @@ skills:
   - MIPS assembly
 
 skill_areas:
-  - scRNA-seq & scTCR-seq analysis
-  - Atlas integration
+  - "Sequencing data analysis across single-cell, bulk and exome assays"
+  - Integrating datasets across studies and batches
   - Survival analysis
-  - Web servers & interactive atlases
+  - Web servers & interactive data portals

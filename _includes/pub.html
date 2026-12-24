@@ -7,12 +7,13 @@
   <span class="pub__dots" aria-hidden="true">{% for ln in p.lines %}{% for L in site.data.lines %}{% if L.id == ln %}{% assign pi = forloop.index0 | modulo: site.data.palette.size %}<i style="--c: {{ site.data.palette[pi] }}"></i>{% endif %}{% endfor %}{% endfor %}</span>
   <div class="pub__body">
     <h3 class="pub__title"><a href="{{ href }}" rel="noopener">{{ p.title }}</a></h3>
-    <p class="pub__authors">{{ p.authors | replace: "C Huang", "<strong>C Huang</strong>" }}{% if p.first_author %}<span class="pub__first"> (first author)</span>{% endif %}</p>
+    <p class="pub__authors">{{ p.authors | replace: "C Huang", "<strong>C Huang</strong>" }}</p>
     <p class="pub__meta">
       <span class="pub__venue">{{ p.venue }}</span>{% if p.year %}<span class="pub__year">{{ p.year }}</span>{% endif %}
       {% if p.type != "article" %}<span class="pub__type">{{ p.type }}</span>{% endif %}
       {% if p.tool %}<a class="pub__tool" href="{{ p.tool }}" rel="noopener">Open the web tool</a>{% endif %}
+      {% if p.code %}<a class="pub__tool" href="{{ p.code }}" rel="noopener">Source code</a>{% endif %}
     </p>
   </div>
-  {% if p.cited and p.cited > 0 %}<p class="pub__cited" title="Citations on Google Scholar">{{ p.cited }}<span> {% if p.cited == 1 %}citation{% else %}citations{% endif %}</span></p>{% endif %}
+  {% if site.show_citations and p.cited and p.cited > 0 %}<p class="pub__cited" title="Citations on Google Scholar">{{ p.cited }}<span> {% if p.cited == 1 %}citation{% else %}citations{% endif %}</span></p>{% endif %}
 </article>

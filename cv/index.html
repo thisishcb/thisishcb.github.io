@@ -2,8 +2,9 @@
 layout: page
 title: CV
 heading: Curriculum vitae
-line: yellow
+line: green
 band: false
+cv_pdf_link: true      # link under the heading; set links.cv_pdf in _config.yml
 ---
 {%- assign cv = site.data.cv -%}
 {%- assign edu = cv.education | reverse -%}
@@ -49,7 +50,7 @@ band: false
     <h2 class="cv-gap">Education</h2>
     <ol class="cv-list">
       {% for e in cv.education %}
-      <li style="--c: var(--yellow)">
+      <li style="--c: var(--green)">
         <p class="cv-list__when">{{ e.year }}{% if e.status %} ({{ e.status }}){% endif %}</p>
         <h3>{{ e.degree }}</h3>
         <p>{{ e.school }}, {{ e.place }}</p>
@@ -63,6 +64,6 @@ band: false
 <section class="wrap section">
   <p class="more">
     <a href="{{ '/research/' | relative_url }}">Publications and posters</a>
-    {% if site.links.cv_pdf != "" %}<a href="{{ site.links.cv_pdf | relative_url }}">Download the PDF</a>{% endif %}
+    {% if site.links.cv_pdf != "" %}<a href="{{ site.links.cv_pdf | relative_url }}" download>Download the PDF</a>{% endif %}
   </p>
 </section>

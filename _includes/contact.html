@@ -1,0 +1,23 @@
+{%- comment -%}
+  Contact list on the About page, from `links:` in _config.yml and
+  `lab:` in _data/profile.yml. Empty values are left out (in the local preview
+  they show as a hint instead, so you can see what's missing).
+{%- endcomment -%}
+{%- assign l = site.links -%}
+{%- assign dev = false -%}{%- if jekyll.environment == "development" -%}{%- assign dev = true -%}{%- endif -%}
+<div class="about__contact">
+  <h2>Contact</h2>
+  <dl class="contact">
+    {%- if l.email and l.email != "" -%}
+      {%- assign em = l.email | replace: "@", "&#64;" | replace: ".", "&#46;" -%}
+      <dt>Email</dt><dd><a href="mailto:{{ em }}">{{ em }}</a></dd>
+    {%- elsif dev -%}<dt>Email</dt><dd class="contact__todo">set <code>email:</code> in _config.yml (preview only)</dd>{%- endif -%}
+    {%- if l.linkedin and l.linkedin != "" -%}
+      <dt>LinkedIn</dt><dd><a href="{{ l.linkedin }}" rel="me noopener">{{ l.linkedin | remove: "https://" | remove: "http://" | remove: "www." | append: "#" | replace: "/#", "" | remove: "#" }}</a></dd>
+    {%- elsif dev -%}<dt>LinkedIn</dt><dd class="contact__todo">set <code>linkedin:</code> in _config.yml (preview only)</dd>{%- endif -%}
+    {%- if l.scholar != "" -%}<dt>Google Scholar</dt><dd><a href="{{ l.scholar }}" rel="me noopener">Publications and citations</a></dd>{%- endif -%}
+    {%- if l.github != "" -%}<dt>GitHub</dt><dd><a href="{{ l.github }}" rel="me noopener">{{ l.github | remove: "https://" | remove: "http://" | append: "#" | replace: "/#", "" | remove: "#" }}</a></dd>{%- endif -%}
+    {%- if l.orcid and l.orcid != "" -%}<dt>ORCID</dt><dd><a href="{{ l.orcid }}" rel="me noopener">{{ l.orcid | split: "/" | last }}</a></dd>{%- endif -%}
+    {%- if l.lab != "" -%}<dt>Lab</dt><dd><a href="{{ l.lab }}" rel="noopener">{{ site.data.profile.lab | default: "Lab website" }}</a>, {{ site.data.profile.institution }}</dd>{%- endif -%}
+  </dl>
+</div>
