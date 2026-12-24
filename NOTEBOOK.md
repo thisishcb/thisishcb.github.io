@@ -1,0 +1,254 @@
+# Site notebook
+
+My own notes on changing this site (branch `seurat-style`). Not published:
+it is in `exclude:` in `_config.yml`.
+
+Numbers below are the current values. Line numbers drift, so search for the
+**name** (e.g. `MARK_MIN`) rather than going by line.
+
+---
+
+## 0. Before and after any change
+
+```bash
+bundle exec jekyll serve --livereload      # preview at http://localhost:4000
+git add -A && git commit -m "what I changed"
+git push                                    # GitHub Pages rebuilds in ~1 min
+```
+
+Hard-refresh the browser (Cmd-Shift-R) if a change doesn't show; the JS and
+CSS are cache-busted on each build, but the browser can still hold the page.
+
+To undo a commit: `git log --oneline`, then `git revert <hash>`.
+
+---
+
+## 1. Content
+
+### Add a new study / paper
+
+Edit `_data/publications.yml`. Put it in the right year block, **newest first**.
+
+```yaml
+- title: "Full title"
+  authors: "A Author, C Huang, B Author"
+  venue: "Journal 12 (3), 45–67"
+  year: 2027
+  cited: 0
+  doi: "10.xxxx/yyyy"         # link target; or url: "https://..."; neither = Scholar search
+  pmid: "12345678"            # lets the PubMed script recognise it
+  tool: "https://..."         # optional: adds "Open the web tool"
+  lines: [blue]               # research categories, see §1.2 (one or more ids)
+  type: article               # article | abstract | poster | preprint
+  first_author: true          # optional
+  featured: true              # optional: slightly bigger mark (8%)
+```
+
+What the painting does with it, automatically:
+
+| `lines:` | Where the mark goes |
+|---|---|
+| one id | inside that island |
+| two ids | on the bridge between the two islands |
+| three or more | at a junction where streams from each island meet |
+
+| `type:` | Mark looks like |
+|---|---|
+| `article` | solid, darkest shade of the theme colour |
+| `abstract`, `poster` | solid, mid shade |
+| `preprint` | mid shade with a hollow centre |
+
+Mark size comes from `cited:` (see §2.2). The "17 works" count on the home page
+is just the number of entries, so it updates itself.
+
+Not in the published site: in-submission work. Leave it out until it's out.
+
+**Faster way for journal papers:** `python3 scripts/pubmed_check.py --dry-run`
+lists PubMed papers not on the site yet; without `--dry-run` it walks through
+each one (y = add and type its lines, s = skip for now, n = never). Conference
+abstracts usually aren't in PubMed, so add those by hand.
+
+### Add a new research category (a "line")
+
+Append to `_data/lines.yml`:
+
+```yaml
+- id: spatial                 # short id used in publications.yml
+  name: Spatial omics         # shown on hover, on the research buttons
+  blurb: >-
+    One or two sentences about the direction.
+```
+
+Then give papers `lines: [spatial]` (or `[spatial, blue]` to bridge it to
+an existing island). That's all: it gets its own island, colour, research
+button and bridges.
+
+- **Colour** = its position in `lines.yml`: 1st line gets the 1st colour in
+  `_data/palette.yml`, 2nd the 2nd, and so on (8 colours, then they repeat).
+  `color:` in `lines.yml` is ignored on this branch.
+- **Careful:** reordering `lines.yml` recolours everything. Add new lines at
+  the end.
+- To change a category's colour, change the hex at its position in
+  `palette.yml`. Note the first three colours also feed the page bands
+  (`line: red | blue | yellow` = palette 1 / 2 / 3).
+- A line with no papers yet still gets a small island (and a button showing
+  0), so you can add a future direction before its first paper.
+- Island size grows with its number of papers, within limits.
+- To retire a line, remove it from `lines.yml` **and** from every paper's
+  `lines:`; lines after it shift up one colour.
+
+### Update citation numbers
+
+- Per paper: `cited:` in `_data/publications.yml` (changes mark size).
+- Total on the home label: `scholar_stats.citations` in `_data/profile.yml`.
+
+Copy both from Google Scholar now and then; nothing syncs automatically.
+
+### Blog post
+
+New file `_posts/YYYY-MM-DD-short-title.md`:
+
+```markdown
+---
+title: "Post title"
+summary: "One-line teaser for the list."
+line: blue        # colour of the band under the title: red | blue | yellow | all
+tags: [notes]
+math: true        # optional, turns on KaTeX ($x^2$)
+---
+
+Markdown here. Images go in assets/img/ and are linked as /assets/img/name.png
+```
+
+### CV
+
+`_data/cv.yml`. Education entries are the stops on the painted trail; give the
+one in progress `status: expected` and it gets the hollow mark and the fading
+road. Experience entries take `line: red | blue | yellow` for the colour of
+their brushmark.
+
+### Bio, role, name, profile links
+
+- Bio, role, lab: `_data/profile.yml`
+- Name, tagline, Scholar/GitHub links: `_config.yml` (empty `""` hides a link)
+- No email, phone or address on the site, on purpose.
+
+---
+
+## 2. Look: the paper marks (clickable dabs)
+
+All in `assets/js/painting.js`.
+
+### 2.1 Style
+
+`PAPER_MARK = "disc"`: solid marks drawn on top of everything.
+Set to `"brush"` for the older knot of small dark strokes. (Soften mode always
+uses the solid marks.)
+
+### 2.2 Size
+
+```js
+const MARK_MIN = 6.2, MARK_MAX = 9, MARK_GROW = 0.7;
+// size = min(MARK_MAX, MARK_MIN + MARK_GROW * ln(1 + citations))
+```
+
+| Want | Change |
+|---|---|
+| New papers bigger | raise `MARK_MIN` |
+| Highly cited papers smaller | lower `MARK_MAX` |
+| Sizes more alike / more different | lower / raise `MARK_GROW` |
+| Featured papers no bigger than others | `p.featured ? 1.08 : 1` → `1 : 1` |
+
+Today: 0 cites = 6.2, 4 = 7.3, 30 = 8.6, 59 = 9 (cap).
+
+### 2.3 Shape
+
+`MARK_LONG = 1.25, MARK_SHORT = 0.8`: the mark is an ellipse this much
+longer than wide (same proportions as the small dabs). Equal numbers (e.g.
+`1, 1`) = round. Further apart = longer strokes.
+
+### 2.4 White halo
+
+`MARK_HALO = 2.2`: width of the pale rim in px. `0` = none, `5` = the
+original wide glow.
+
+### 2.5 Angle
+
+- Home + research: each mark follows the local brush direction automatically.
+- CV trail only: search for `ang: -Math.PI / 4` (45°, leaning up-right).
+  Angles are in radians: `Math.PI / 4` = 45° the other way, `0` = flat,
+  `-Math.PI / 6` = 30°.
+- To force one fixed angle everywhere, in `softPaper` change
+  `q.ang ?? strokeAngle(q.x, q.y)` to e.g. `-Math.PI / 4`.
+
+---
+
+## 3. Look: the painting
+
+### Dot (dab) size and density, `painting.js`
+
+- Background dabs: in `groundDabs`, `rx: 1.55 + big * 1.0, ry: 1.0 + big * 0.6`
+  (half-length / half-width in px). Spacing: `groundDabs(W, H, r, narrow ? 3.4 : 3.6)`.
+  Smaller step = denser (and slower).
+- Island dabs: `rx: 1.35 + r() * 0.95, ry: 0.9 + r() * 0.55`; how many:
+  `0.85 * d.s * d.s`.
+
+### Entrance animation
+
+`ENTRANCE_MS = 1900` (ms). The 404 numbers use 70% of it. People with
+"reduce motion" on get the finished painting immediately.
+
+### Layout
+
+- The painting is seeded, so it looks the same every visit until the data
+  changes. For a different arrangement, change `rng(1884)` in `compose` to
+  any other number.
+- Islands that share papers pull together; others drift apart. That comes
+  from the data, so adding bridging papers moves islands closer.
+- Research strip spacing: `cap` (`strip ? 0.16`) and `ext` (`strip ? 2.0`)
+  in `compose`.
+
+### Soften dots (the glass switch, bottom right)
+
+In `buildSoft()`: `goo(layer, dpr, cell, blur, lo, hi)`.
+
+- Islands: `goo(layers[1][0], dpr, 3, 2, 0.06, 0.18)`: lower `lo, hi` = fatter,
+  more merged blobs; higher = tighter shapes with gaps.
+- Background: `goo(layers[0][0], dpr, 8, 2, null)`: bigger `8` = broader,
+  smoother colour zones.
+- Small canvases (bands, CV trail): `[2.5, 1, 0.32, 0.46]` in `settle`;
+  404 numbers: `glyphGoo = [3, 2, 0.14, 0.3]`.
+- To remove the switch: delete the two `{% include soften... %}` lines from
+  `_layouts/default.html` and `_layouts/canvas.html`.
+
+### Research page strip and side box, `assets/css/main.css`
+
+- Strip height: `.framed__stage { height: clamp(150px, 17vw, 210px) }`
+  (and the same in `.framed__side`, keep them equal). Phones: `170px`.
+- Side box width: `.framed__row { grid-template-columns: minmax(0, 1fr) 320px }`.
+
+### Home page wall label, `assets/css/painting.css`
+
+`.label { font-size: clamp(14px, calc(3.5px + 1.55vh), 28px) }`: grows with
+window height, between 14 and 28 px.
+
+### Colours
+
+`_data/palette.yml` (see §1.2). Background linen and text colours: `--canvas`,
+`--ink`, `--muted` at the top of `assets/css/painting.css`.
+
+---
+
+## 4. Branches
+
+| Branch | Style |
+|---|---|
+| `main` | the live site |
+| `mondrian-style` | colour blocks + metro map |
+| `organic-style` | dark fluorescence (shelved) |
+| `seurat-style` | this pointillist painting |
+
+Content files (`_data/`, `_posts/`) are the same on every branch, so a paper
+added here can be copied over with
+`git checkout seurat-style -- _data/publications.yml` from another branch.
+To go live with this one: merge `seurat-style` into `main` and push.

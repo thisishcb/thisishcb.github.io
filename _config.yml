@@ -50,6 +50,7 @@ defaults:
 
 exclude:
   - README.md
+  - NOTEBOOK.md
   - Gemfile
   - Gemfile.lock
   - vendor

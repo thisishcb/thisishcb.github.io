@@ -35,7 +35,10 @@ research page, the bands of dabs on inner pages and the CV trail, all from
   pulled together and joined by a **bridge** of dabs, unrelated lines drift apart;
 - a paper on **three or more** lines sits at a **junction** where streams from
   each of its islands meet;
-- each paper is a knot of small dark strokes painted on top, larger with more citations.
+- each paper is one large dark dab painted on top, a little larger with more citations.
+
+Step-by-step notes on changing sizes, angles, colours, categories and papers
+are in `NOTEBOOK.md`.
 
 The painting is seeded, so it looks the same on every visit until the data
 changes.
