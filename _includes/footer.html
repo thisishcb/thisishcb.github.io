@@ -4,8 +4,8 @@
     <div class="site-footer__inner">
       <p>{{ site.author.name }}, {{ site.data.profile.institution }}, {{ site.time | date: "%Y" }}</p>
       <p class="site-footer__links">
-        {% include links.html %}
         <a href="{{ '/pro/' | relative_url }}">Professional page</a>
+        {% include links.html %}
         <a href="{{ '/blog/feed.xml' | relative_url }}">RSS</a>
       </p>
     </div>
