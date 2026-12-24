@@ -1,7 +1,9 @@
 # Site notebook
 
 My own notes on changing this site (branch `seurat-style`). Not published:
-it is in `exclude:` in `_config.yml`.
+it is in `exclude:` in `_config.yml`. How the site is put together (style
+branches, where files live, blogging, PubMed check, local preview) is in
+`GUIDE.md`.
 
 Numbers below are the current values. Line numbers drift, so search for the
 **name** (e.g. `MARK_MIN`) rather than going by line.
