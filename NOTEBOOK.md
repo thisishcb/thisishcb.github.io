@@ -268,8 +268,13 @@ do the same.
 
 ### Entrance animation
 
-`ENTRANCE_MS = 1900` (ms). The 404 numbers use 70% of it. People with
+`ENTRANCE_MS` in `assets/js/painting.js` (ms; now 1500). The 404 numbers use 70% of it. People with
 "reduce motion" on get the finished painting immediately.
+
+To try speeds in the local preview (`scripts/serve.sh`) without editing:
+add `?entrance=800` to the address (`http://localhost:4000/?entrance=800`), or
+type `replayPainting(800)` in the browser console (`replayPainting()` replays
+at the current speed). Both work only on localhost, not on the live site.
 
 ### Layout
 

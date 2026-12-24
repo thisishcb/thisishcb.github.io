@@ -33,7 +33,11 @@
     .filter((p) => p.lines.length);
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const LINEN = "#EFEBE1";
-  const ENTRANCE_MS = 1500;
+  let ENTRANCE_MS = 800;                          // how long the home painting takes to paint in (ms)
+  // local preview only: try another speed with ?entrance=800 in the address bar,
+  // or replayPainting(800) in the browser console
+  const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  if (LOCAL) { const q = +new URLSearchParams(location.search).get("entrance"); if (q > 0) ENTRANCE_MS = q; }
   // How papers (and CV degrees) are marked: "disc" = solid discs on top of every dot,
   // "brush" = small dark brushstrokes, as before. Change this one word to switch back.
   const PAPER_MARK = "disc";
@@ -1072,6 +1076,13 @@
     /* go: the home page paints itself in; the research strip is simply there */
     build();
     if (mode === "full" && !REDUCED) entrance(); else paintAll();
+    if (LOCAL && mode === "full") {
+      window.replayPainting = (ms) => {
+        if (ms > 0) ENTRANCE_MS = ms;
+        build(); entrance();
+        return `painting in over ${ENTRANCE_MS} ms`;
+      };
+    }
 
     let lastW = W, lastH = H, rt;
     new ResizeObserver(() => {
