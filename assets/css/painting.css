@@ -23,6 +23,7 @@
 }
 .paper-hit[hidden] { display: none; }
 .paper-hit:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.paper-hit.is-current { box-shadow: 0 0 0 1.5px var(--ink); }
 
 /* theme names: on the home page they appear while the pointer is over an island */
 .island-name {
@@ -59,6 +60,12 @@
 .caption__lines span { display: inline-flex; align-items: center; gap: 6px; }
 .caption__lines i { width: 10px; height: 6px; border-radius: 50%; background: var(--c); transform: rotate(-18deg); }
 .caption a { color: var(--ink); font-size: 0.88rem; display: inline-block; margin-top: 8px; margin-right: 14px; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+/* in the research strip the caption sits still in the box beside the painting */
+.caption.caption--side {
+  position: static; transform: none; z-index: auto;
+  width: auto; max-width: none; padding: 0;
+  background: none; box-shadow: none;
+}
 
 /* ---------- home page ---------- */
 body.painting-page {

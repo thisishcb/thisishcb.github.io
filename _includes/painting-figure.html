@@ -3,14 +3,18 @@
   _data/publications.yml + _data/lines.yml. Theme buttons filter the list.
 {%- endcomment -%}
 <figure class="framed framed--strip">
+  <div class="framed__row">
   <div class="framed__stage">
     <canvas class="painting__canvas" data-painting="strip" role="img"
       aria-label="A pointillist painting of research themes as islands of colour, with each paper as a dark mark. Every paper is also listed below."></canvas>
     <div class="painting__overlay" data-overlay></div>
     <noscript><p class="framed__noscript">The painting needs JavaScript. Every paper is also listed below.</p></noscript>
   </div>
+  <div class="framed__side" data-painting-side>
+    <p class="framed__key">Islands are research themes; dark marks are papers, larger with more citations. Hover or tap a mark to see the paper here.</p>
+  </div>
+  </div>
   <figcaption class="framed__label">
     <div class="framed__lines" data-painting-lines role="group" aria-label="Show one research theme"></div>
-    <p class="framed__key">Islands are research themes; dark marks are papers, larger with more citations. Hover a mark to see the paper.</p>
   </figcaption>
 </figure>

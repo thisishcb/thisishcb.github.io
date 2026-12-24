@@ -484,6 +484,9 @@
     const host = canvas.parentElement;
     const overlay = host.querySelector("[data-overlay]") || host.appendChild(Object.assign(document.createElement("div"), { className: "painting__overlay" }));
     const linesBox = mode === "strip" ? host.closest("figure")?.querySelector("[data-painting-lines]") : null;
+    // strip mode: the paper's details go in a fixed box beside the strip, not a pop-up
+    const side = mode === "strip" ? host.closest("figure")?.querySelector("[data-painting-side]") : null;
+    const sideKey = side?.querySelector(".framed__key");
     let W = 0, H = 0, dpr = 1, ctx, comp, layers, final, maskC, maskX, tmpC, tmpX, queue, raf = 0;
     let filter = null, veil = 0, softFinal = null, sctx, discT = [];
     const softEl = document.createElement("canvas");
@@ -640,13 +643,15 @@
     caption.className = "caption";
     caption.hidden = true;
     caption.setAttribute("role", "status");
-    let names = {}, hideTimer, pinned = null, lit = [], px = -1, py = -1;
+    if (side) { caption.classList.add("caption--side"); side.appendChild(caption); }
+    let names = {}, hideTimer, pinned = null, lit = [], px = -1, py = -1, current = null;
     const linkFor = (p) => p.doi ? `https://doi.org/${p.doi}` : p.url ? p.url : `https://scholar.google.com/scholar?q=${encodeURIComponent(p.title)}`;
     const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
     function buildOverlay() {
       overlay.innerHTML = "";
-      overlay.appendChild(caption);
+      if (!side) overlay.appendChild(caption);
+      current = null;
       names = {};
       const gx = comp.islands.reduce((s, d) => s + d.c.x, 0) / (comp.islands.length || 1);
       const gy = comp.islands.reduce((s, d) => s + d.c.y, 0) / (comp.islands.length || 1);
@@ -673,8 +678,9 @@
         b.setAttribute("aria-label", `${q.p.title}${q.p.year ? `, ${q.p.year}` : ""}`);
         b.addEventListener("mouseenter", () => show(q));
         b.addEventListener("focus", () => show(q));
-        b.addEventListener("mouseleave", () => { if (pinned !== q) hideSoon(); });
-        b.addEventListener("blur", () => { if (pinned !== q) hideSoon(); });
+        b.addEventListener("mouseleave", () => { if (!side && pinned !== q) hideSoon(); });
+        b.addEventListener("blur", () => { if (!side && pinned !== q) hideSoon(); });
+        q.hit = b;
         b.addEventListener("click", (e) => { e.stopPropagation(); pinned = q; show(q); });
         overlay.appendChild(b);
       });
@@ -689,6 +695,10 @@
         `<a href="${esc(linkFor(p))}" target="_blank" rel="noopener">Read the paper</a>` +
         (p.tool ? `<a href="${esc(p.tool)}" target="_blank" rel="noopener">Open the web tool</a>` : "");
       caption.hidden = false;
+      if (current) current.classList.remove("is-current");
+      current = q.hit || null;
+      if (current) current.classList.add("is-current");
+      if (side) { if (sideKey) sideKey.hidden = true; side.scrollTop = 0; highlight(p.lines); return; }
       const half = caption.offsetWidth / 2;
       caption.style.left = `${Math.max(half + 10, Math.min(W - half - 10, q.x))}px`;
       const below = q.y < caption.offsetHeight + 30 && (mode === "full" || q.y < H / 2);
@@ -696,11 +706,20 @@
       caption.style.top = `${below ? q.y + q.rad : q.y - q.rad}px`;
       highlight(p.lines);
     }
-    function hide() { caption.hidden = true; pinned = null; highlight([]); }
+    function hide() {
+      caption.hidden = true; pinned = null; highlight([]);
+      if (sideKey) sideKey.hidden = false;
+      if (current) { current.classList.remove("is-current"); current = null; }
+    }
     function hideSoon() {
       hideTimer = setTimeout(() => { if (!caption.matches(":hover")) { hide(); islandAt(px, py); } }, 260);
     }
-    caption.addEventListener("mouseleave", () => { if (!pinned) hideSoon(); });
+    if (side) {
+      // the details stay while the pointer travels from the strip to the box
+      const fig = host.closest("figure");
+      fig.addEventListener("pointerleave", () => { if (!pinned) hideSoon(); });
+      fig.addEventListener("pointerenter", () => clearTimeout(hideTimer));
+    } else caption.addEventListener("mouseleave", () => { if (!pinned) hideSoon(); });
     caption.addEventListener("click", (e) => e.stopPropagation());
     document.addEventListener("click", hide);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
@@ -709,7 +728,7 @@
       Object.entries(names).forEach(([id, el]) => el.classList.toggle("is-on", ids.includes(id)));
     }
     function islandAt(x, y) {
-      if (!comp || !caption.hidden) return;
+      if (!comp || (!caption.hidden && !side)) return;
       const ids = comp.islands.filter((d) => d.blobs.some((b) => b.wgt === 1 && Math.hypot(x - b.x, y - b.y) < b.sd * 2.2)).map((d) => d.id);
       if (ids.join() !== lit.join()) highlight(ids);
     }
@@ -718,7 +737,7 @@
       px = e.clientX - rect.left; py = e.clientY - rect.top;
       islandAt(px, py);
     }, { passive: true });
-    host.addEventListener("pointerleave", () => { if (caption.hidden) highlight([]); });
+    host.addEventListener("pointerleave", () => { px = py = -1; if (caption.hidden) highlight([]); });
 
     /* strip mode: theme buttons under the painting filter the paper list */
     if (linesBox) {

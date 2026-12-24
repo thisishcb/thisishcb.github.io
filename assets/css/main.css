@@ -77,13 +77,22 @@ main { display: block; }
 
 /* ---------- research: the painted strip ---------- */
 .framed { margin: 0; }
+.framed__row { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 26px; }
 .framed__stage {
   position: relative;
   height: clamp(150px, 17vw, 210px);
   background: var(--canvas);
 }
 .framed__noscript { position: absolute; inset: auto 0 0 0; margin: 0; padding: 22px; color: var(--muted); }
-.framed__label { display: grid; grid-template-columns: auto 1fr; gap: 14px 36px; align-items: start; margin-top: 16px; }
+.framed__side {
+  height: clamp(150px, 17vw, 210px);
+  overflow-y: auto; scrollbar-width: thin;
+  display: flex; flex-direction: column; justify-content: center;
+  padding-left: 22px; border-left: 1px solid var(--faint);
+}
+.framed__side > * { flex-shrink: 0; }
+.framed__side .caption { margin: auto 0; }
+.framed__label { margin-top: 16px; }
 .framed__lines { display: flex; flex-wrap: wrap; gap: 8px; }
 .framed__lines button {
   display: inline-flex; align-items: center; gap: 9px;
@@ -95,7 +104,8 @@ main { display: block; }
 .framed__lines button:hover { border-color: rgba(42, 39, 34, 0.4); }
 .framed__lines button[aria-pressed="true"] { background: var(--ink); color: var(--canvas); border-color: var(--ink); }
 .framed__lines button[aria-pressed="true"] span { color: #CFC8B8; }
-.framed__key { margin: 4px 0 0; font-size: 0.95rem; font-style: italic; color: var(--muted); max-width: 52ch; justify-self: end; text-align: right; }
+.framed__key { margin: 0; font-size: 0.95rem; font-style: italic; color: var(--muted); }
+.framed__key[hidden] { display: none; }
 
 /* ---------- research: the list ---------- */
 .filter-status { color: var(--muted); font-style: italic; margin-bottom: 18px; }
@@ -215,8 +225,8 @@ main { display: block; }
   body { font-size: 1.06rem; }
   .masthead__inner { padding-top: 20px; }
   .framed__stage { height: 170px; }
-  .framed__label { grid-template-columns: 1fr; }
-  .framed__key { justify-self: start; text-align: left; }
+  .framed__row { grid-template-columns: 1fr; }
+  .framed__side { height: auto; min-height: 128px; margin-top: 14px; padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--faint); justify-content: flex-start; }
   .year { grid-template-columns: 1fr; gap: 14px; }
   .pub { grid-template-columns: 26px 1fr auto; }
   .cv-grid { grid-template-columns: 1fr; }
