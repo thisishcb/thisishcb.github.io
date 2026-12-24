@@ -323,7 +323,10 @@
 
     /* papers */
     const pk = Math.max(0.6, Math.min(1, scale / 80));               // smaller marks on smaller paintings
-    const papers = PUBS.map((p) => ({ p, rad: pk * (p.featured ? 1.12 : 1) * Math.min(10.5, 4.8 + 1.1 * Math.sqrt(p.cited || 0)) }));
+    // mark size: a floor so new papers still read, and a gentle log growth with a
+    // low cap so citations never dwarf the rest (0 cites 6.2, 4 ≈ 7.3, 30 ≈ 8.6, cap 9)
+    const MARK_MIN = 6.2, MARK_MAX = 9, MARK_GROW = 0.7;
+    const papers = PUBS.map((p) => ({ p, rad: pk * (p.featured ? 1.08 : 1) * Math.min(MARK_MAX, MARK_MIN + MARK_GROW * Math.log1p(p.cited || 0)) }));
     islands.forEach((d) => {
       const mine = papers.filter((q) => q.p.lines.length === 1 && q.p.lines[0] === d.id)
         .sort((a, b) => (a.p.year || 9999) - (b.p.year || 9999) || (b.p.cited || 0) - (a.p.cited || 0));
