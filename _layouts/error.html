@@ -1,0 +1,27 @@
+---
+layout: default
+sitemap: false
+---
+{%- comment -%}
+  An error page with its code painted in dots. Front matter:
+    code:    the number to paint (404, 500, ...)
+    heading: optional, otherwise a default for the code
+    lede:    optional, otherwise a default for the code
+  GitHub Pages only serves a custom 404.html; other codes are here for
+  hosts that let a site choose its own error pages.
+{%- endcomment -%}
+{%- assign code = page.code | default: 404 | append: "" -%}
+{%- case code -%}
+  {%- when "404" -%}{%- assign h = "This page is still bare canvas." -%}{%- assign l = "The link may be old or mistyped." -%}
+  {%- when "403" -%}{%- assign h = "This canvas is not on display." -%}{%- assign l = "You don't have access to this page." -%}
+  {%- when "410" -%}{%- assign h = "This canvas was painted over." -%}{%- assign l = "The page has been removed for good." -%}
+  {%- when "500" -%}{%- assign h = "The paint is still wet." -%}{%- assign l = "Something went wrong on the server. Try again in a moment." -%}
+  {%- when "503" -%}{%- assign h = "The gallery is closed for rehanging." -%}{%- assign l = "The site is down for a moment. Try again soon." -%}
+  {%- else -%}{%- assign h = "Something went wrong." -%}{%- assign l = "Try the home page instead." -%}
+{%- endcase -%}
+<section class="wrap notfound">
+  <canvas class="glyph" data-glyph="{{ code }}" role="img" aria-label="Error {{ code }}, painted in dots"></canvas>
+  <h1>{{ page.heading | default: h }}</h1>
+  <p class="lede">{{ page.lede | default: l }}</p>
+  <p class="more"><a href="{{ '/' | relative_url }}">Go to the home page</a></p>
+</section>

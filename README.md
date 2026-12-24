@@ -95,6 +95,26 @@ Then tag papers with `lines: [spatial]`. The new line gets the next colour in
 its own island, and bridges or junctions to any line it shares papers with.
 Nothing else to edit.
 
+## Error pages
+
+`404.html` uses `_layouts/error.html`, which paints the error code in dots.
+GitHub Pages shows it automatically for any address on the site that does not
+exist (try `/anything-made-up` once the site is live). GitHub Pages only lets
+a site customise 404; other errors come from GitHub itself. On a host that
+allows other error pages, add one like this (e.g. `500.html`):
+
+```yaml
+---
+layout: error
+title: Server error
+code: 500
+permalink: /500.html
+---
+```
+
+Default wording exists for 403, 404, 410, 500 and 503; set `heading:` and
+`lede:` to change it.
+
 ## Checking PubMed for new papers
 
 Run this whenever you like (no installs needed):
