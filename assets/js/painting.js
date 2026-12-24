@@ -426,29 +426,79 @@
     ox.drawImage(sm, 0, 0, out.width, out.height);
     return out;
   }
-  /** a paper when softened: a solid dark disc with a pale rim; two themes split it */
-  // a paper's mark has the shape of one brush dab, only bigger: an ellipse
-  // stretched like the dabs (MARK_LONG : MARK_SHORT) and turned with the brushwork
-  const MARK_LONG = 1.25, MARK_SHORT = 0.8;
+  /* a paper's mark: one big brush dab painted on top. Not a smooth oval: the
+     end where the brush lands is broad and round, the other end tapers where it
+     lifts off, the sides bow a little and the edge is slightly uneven. It is
+     stretched MARK_LONG : MARK_SHORT and turned with the brushwork. */
+  const MARK_LONG = 1.45, MARK_SHORT = 0.7;
   const MARK_HALO = 2.2;                                        // width of the pale rim, px (was 5)
+  const MARK_TAPER = 0.3;                                       // 0 = oval; higher = more teardrop
+  const MARK_WOBBLE = 0.05;                                     // unevenness of the edge
+  function dabPath(x, R, seed) {
+    const r = rng(seed);
+    const h = [2, 3, 4].map((n) => ({ n, a: MARK_WOBBLE * (0.5 + r()) / (n - 1), ph: r() * Math.PI * 2 }));
+    const bow = (r() - 0.5) * 0.18;                                   // a slight curve along the stroke
+    const P = 2.7;                                                     // >2 = squarer, like a flat brush
+    const pw = (v) => Math.sign(v) * Math.pow(Math.abs(v), 2 / P);
+    x.beginPath();
+    for (let i = 0; i <= 64; i++) {
+      const t = (i / 64) * Math.PI * 2;
+      const cx = pw(Math.cos(t)), sy = pw(Math.sin(t));
+      let k = 1;
+      h.forEach((o) => { k += o.a * Math.cos(o.n * t + o.ph); });
+      const narrow = 1 - MARK_TAPER * 1.5 * (1 - cx) / 2;              // full width at the head (+x), narrower tail
+      const px = cx * R * k * (cx < 0 ? 1.12 : 1);
+      const py = sy * R * k * narrow + bow * R * (1 - cx * cx);
+      i ? x.lineTo(px, py) : x.moveTo(px, py);
+    }
+    x.closePath();
+  }
+  // bristle streaks along the stroke, so the mark reads as paint, not a solid pill
+  function bristles(x, R, seed, col) {
+    const r = rng(seed + 7);
+    x.save(); x.clip();
+    for (let i = 0; i < 7; i++) {
+      const y = (r() - 0.5) * R * 1.5, len = R * (0.9 + r() * 0.9), off = (r() - 0.6) * R * 0.6;
+      x.globalAlpha = 0.16 + r() * 0.2;
+      x.fillStyle = i % 3 === 2 ? "rgba(20,18,16,1)" : col;
+      x.beginPath(); x.ellipse(off, y, len, R * (0.05 + r() * 0.06), 0, 0, Math.PI * 2); x.fill();
+    }
+    x.restore();
+  }
   function softPaper(x, q, alpha = 1) {
     const ang = q.ang ?? strokeAngle(q.x, q.y);
+    const seed = Math.round(q.x * 13 + q.y * 7) + 11;
     x.save();
     x.translate(q.x, q.y); x.rotate(ang); x.scale(MARK_LONG, MARK_SHORT);
-    // in this frame the mark is a circle of radius rad; the transform makes it a dab
-    const rim = q.rad + MARK_HALO / MARK_SHORT;
-    const g = x.createRadialGradient(0, 0, q.rad * 0.9, 0, 0, rim);
-    g.addColorStop(0, "rgba(251,246,233,0.9)"); g.addColorStop(1, "rgba(251,246,233,0)");
-    x.globalAlpha = alpha; x.fillStyle = g;
-    x.beginPath(); x.arc(0, 0, rim, 0, Math.PI * 2); x.fill();
-    const k = q.fams.length;                                   // two themes: split across the stroke
-    q.fams.forEach((f, i) => {
-      x.fillStyle = q.p.type === "article" ? f.deep[0] : f.main[2];
-      x.beginPath(); x.moveTo(0, 0);
-      x.arc(0, 0, q.rad * 0.92, Math.PI / 2 + (i * 2 * Math.PI) / k, Math.PI / 2 + ((i + 1) * 2 * Math.PI) / k);
-      x.closePath(); x.fill();
-    });
-    if (q.p.type === "preprint") { x.fillStyle = "rgba(251,246,233,0.9)"; x.beginPath(); x.arc(0, 0, q.rad * 0.4, 0, Math.PI * 2); x.fill(); }
+    // pale rim: the same dab a little larger, in two soft steps
+    const pale = "rgb(251,246,233)";
+    x.fillStyle = pale;
+    x.globalAlpha = alpha * 0.45; dabPath(x, q.rad + MARK_HALO / MARK_SHORT, seed); x.fill();
+    x.globalAlpha = alpha * 0.8; dabPath(x, q.rad + (MARK_HALO * 0.45) / MARK_SHORT, seed); x.fill();
+    x.globalAlpha = alpha;
+    // the paint; two themes split it across the stroke
+    dabPath(x, q.rad * 0.92, seed);
+    const k = q.fams.length;
+    if (k === 1) {
+      x.fillStyle = q.p.type === "article" ? q.fams[0].deep[0] : q.fams[0].main[2]; x.fill();
+      bristles(x, q.rad * 0.92, seed, q.fams[0].light[0]);
+      x.globalAlpha = alpha;
+    }
+    else {
+      x.save(); x.clip();
+      q.fams.forEach((f, i) => {
+        x.fillStyle = q.p.type === "article" ? f.deep[0] : f.main[2];
+        x.beginPath(); x.moveTo(0, 0);
+        x.arc(0, 0, q.rad * 2, Math.PI / 2 + (i * 2 * Math.PI) / k, Math.PI / 2 + ((i + 1) * 2 * Math.PI) / k);
+        x.closePath(); x.fill();
+      });
+      x.restore();
+      dabPath(x, q.rad * 0.92, seed);
+      bristles(x, q.rad * 0.92, seed, q.fams[0].light[0]);
+      x.globalAlpha = alpha;
+    }
+    // preprints: a pale dry-brush streak along the stroke
+    if (q.p.type === "preprint") { x.globalAlpha = alpha * 0.9; x.fillStyle = pale; x.beginPath(); x.ellipse(q.rad * 0.08, 0, q.rad * 0.6, q.rad * 0.17, 0, 0, Math.PI * 2); x.fill(); }
     x.restore();
   }
   // small canvases (bands, trail, error glyph) keep a copy of their dots and swap

@@ -56,7 +56,7 @@ What the painting does with it, automatically:
 |---|---|
 | `article` | solid, darkest shade of the theme colour |
 | `abstract`, `poster` | solid, mid shade |
-| `preprint` | mid shade with a hollow centre |
+| `preprint` | mid shade with a pale streak down the middle |
 
 Mark size comes from `cited:` (see §2.2). The "17 works" count on the home page
 is just the number of entries, so it updates itself.
@@ -163,9 +163,21 @@ Today: 0 cites = 6.2, 4 = 7.3, 30 = 8.6, 59 = 9 (cap).
 
 ### 2.3 Shape
 
-`MARK_LONG = 1.25, MARK_SHORT = 0.8`: the mark is an ellipse this much
-longer than wide (same proportions as the small dabs). Equal numbers (e.g.
-`1, 1`) = round. Further apart = longer strokes.
+Each mark is one big brush dab: a broad, squarish head where the brush lands,
+a narrower tail, a slight curve, an uneven edge and bristle streaks.
+
+| Setting | Now | Does |
+|---|---|---|
+| `MARK_LONG, MARK_SHORT` | `1.45, 0.7` | length vs width; closer together = rounder (`1.25, 0.8` was the egg-like version) |
+| `MARK_TAPER` | `0.3` | how much narrower the tail is; `0` = no taper |
+| `MARK_WOBBLE` | `0.05` | unevenness of the edge; `0` = perfectly smooth |
+| `const P = 2.7` (in `dabPath`) | `2.7` | squareness of the head; `2` = round ends |
+| `bristles(...)` loop `i < 7` | 7 | number of bristle streaks; delete the `bristles(...)` calls for flat colour |
+
+Each mark's wobble and curve are seeded from its position, so they stay the
+same on every visit. The small bullets in the lists use a CSS version of the
+same shape: `border-radius: 62% 38% 34% 66% / 58% 46% 54% 42%` in
+`assets/css/main.css` (`50%` = plain oval).
 
 ### 2.4 White halo
 

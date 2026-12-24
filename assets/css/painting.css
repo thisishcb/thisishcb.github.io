@@ -58,7 +58,7 @@
 .caption .caption__meta { color: var(--muted); font-size: 0.86rem; margin-top: 4px; }
 .caption .caption__lines { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; font-size: 0.84rem; font-style: italic; color: var(--muted); }
 .caption__lines span { display: inline-flex; align-items: center; gap: 6px; }
-.caption__lines i { width: 10px; height: 6px; border-radius: 50%; background: var(--c); transform: rotate(-18deg); }
+.caption__lines i { width: 10px; height: 6px; border-radius: 62% 38% 34% 66% / 58% 46% 54% 42%; background: var(--c); transform: rotate(-18deg); }
 .caption a { color: var(--ink); font-size: 0.88rem; display: inline-block; margin-top: 8px; margin-right: 14px; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 /* in the research strip the caption sits still in the box beside the painting */
 .caption.caption--side {

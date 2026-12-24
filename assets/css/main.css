@@ -49,9 +49,9 @@ strong, b { font-weight: 600; }
 .skip:focus { left: 8px; }
 .more { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 30px; }
 
-/* a little brushmark: an elliptical dab in --c */
+/* a little brushmark: a dab in --c, broad where the brush lands, tapering off */
 .mark, .pub__dots i, .framed__lines i, .cv-list li::before, .posts__item::before {
-  display: inline-block; width: 12px; height: 7px; border-radius: 50%;
+  display: inline-block; width: 12px; height: 7px; border-radius: 62% 38% 34% 66% / 58% 46% 54% 42%;
   background: var(--c, var(--ink)); transform: rotate(-18deg);
 }
 
