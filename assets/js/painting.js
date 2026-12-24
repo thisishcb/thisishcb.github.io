@@ -32,7 +32,7 @@
     .filter((p) => p.lines.length);
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const LINEN = "#EFEBE1";
-  const ENTRANCE_MS = 2600;
+  const ENTRANCE_MS = 1900;
 
   /* ---------- small maths ---------- */
   function rng(seed) {
@@ -720,7 +720,7 @@
     let i = 0;
     const t0 = performance.now();
     const frame = (now) => {
-      const k = clamp01((now - t0) / 1800);
+      const k = clamp01((now - t0) / (ENTRANCE_MS * 0.7));
       while (i < queue.length && queue[i].t <= k) { const e = queue[i++]; dab(layers[e.L][1], e.d); }
       show();
       if (i < queue.length) requestAnimationFrame(frame);
