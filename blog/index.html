@@ -1,8 +1,7 @@
 ---
 layout: page
 title: Blog
-heading: Notes & blog
-kicker: All stops
+heading: Blog
 line: ink
 lede: Notes on single-cell analysis, tools and research life.
 ---
@@ -10,7 +9,7 @@ lede: Notes on single-cell analysis, tools and research life.
   {% if site.posts.size > 0 %}
     {% include post-list.html posts=site.posts %}
   {% else %}
-    <p>No posts yet.</p>
+    <p>No posts yet. The first one will show up here.</p>
   {% endif %}
-  <p class="more"><a class="btn btn--ghost" href="{{ '/blog/feed.xml' | relative_url }}">Subscribe via RSS</a></p>
+  <p class="more"><a class="btn btn--quiet" href="{{ '/blog/feed.xml' | relative_url }}">Subscribe with RSS</a></p>
 </section>

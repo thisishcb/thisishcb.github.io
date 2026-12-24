@@ -1,88 +1,67 @@
 ---
 layout: default
 title: Home
-metro: true
+embedding: true
 ---
 {%- assign prof = site.data.profile -%}
 {%- assign stats = prof.scholar_stats -%}
 {%- assign featured = site.data.publications | where: "featured", true -%}
 
-<section class="wrap hero">
-  <div class="mondrian">
-    <div class="m-cell m-name">
-      <p class="kicker">{{ prof.role }} · {{ prof.institution }}</p>
-      <h1>Chenbin<br>Huang</h1>
-      <p class="m-tagline">{{ site.tagline }}</p>
+<section class="hero">
+  <canvas class="hero__field" data-field aria-hidden="true"></canvas>
+  <div class="wrap hero__inner">
+    <div class="hero__text">
+      <h1>Chenbin Huang</h1>
+      <p class="hero__role">{{ prof.role }} in {{ prof.program }}, {{ prof.institution }}</p>
+      <p class="hero__bio">{{ prof.bio }}</p>
+      <p class="hero__stats">
+        <span><b>{{ stats.citations }}</b> citations</span>
+        <span><b>{{ stats.h_index }}</b> h-index</span>
+        <span><b>{{ site.data.publications.size }}</b> works</span>
+      </p>
+      <nav class="hero__links" aria-label="Profiles">{% include links.html %}</nav>
     </div>
-
-    <a class="m-cell m-cite b-red" href="{{ site.links.scholar }}" rel="noopener">
-      <b>{{ stats.citations }}</b><span>citations</span>
-    </a>
-
-    <div class="m-cell m-a b-yellow m-blank" aria-hidden="true"></div>
-
-    <div class="m-cell m-works b-blue">
-      <b>{{ site.data.publications.size }}</b><span>works</span>
-    </div>
-
-    <div class="m-cell m-bio">
-      <p>{{ prof.bio }}</p>
-    </div>
-
-    <div class="m-cell m-h b-yellow"><b>{{ stats.h_index }}</b><span>h-index</span></div>
-    <div class="m-cell m-i10"><b>{{ stats.i10_index }}</b><span>i10-index</span></div>
-
-    <nav class="m-cell m-links" aria-label="Profiles">
-      {% include links.html %}
-    </nav>
-
-    <div class="m-cell m-d b-red m-blank" aria-hidden="true"></div>
-    <div class="m-cell m-e m-blank" aria-hidden="true"></div>
   </div>
-  <p class="hero__note">Citation stats from Google Scholar, {{ stats.updated }}.</p>
 </section>
 
 <section class="wrap section">
-  <header class="section-head" style="--c: var(--blue)">
-    <p class="kicker">The network</p>
-    <h2>Research lines</h2>
-    <p class="section-head__sub">Each paper is a station. Papers on two lines are interchanges. Hover or tap a station to see the paper.</p>
+  <header class="section-head">
+    <h2>Research themes</h2>
+    <p>Each point is a paper, sitting in the cluster of its theme. Papers that connect two themes sit between clusters, and the faint arrows follow each theme from its earliest paper to its latest. Hover or tap a point to see the paper.</p>
   </header>
-  {% include metro-map.html %}
+  {% include embedding.html %}
 
-  <div class="line-cards">
+  <div class="themes">
     {% for ln in site.data.lines %}
+    {%- assign pi = forloop.index0 | modulo: site.data.palette.size -%}
     {%- assign n = 0 -%}
     {%- for p in site.data.publications -%}{%- if p.lines contains ln.id -%}{%- assign n = n | plus: 1 -%}{%- endif -%}{%- endfor -%}
-    {%- assign pi = forloop.index0 | modulo: site.data.palette.size -%}
-    <article class="line-card" style="--c: {{ ln.color | default: site.data.palette[pi] }}">
-      <h3><span class="line-card__bar" aria-hidden="true"></span>{{ ln.name }}</h3>
+    <article class="theme" style="--c: {{ site.data.palette[pi] }}">
+      <h3>{{ ln.name }}</h3>
       <p>{{ ln.blurb }}</p>
-      <p class="line-card__count">{{ n }} stations</p>
+      <p class="theme__count">{{ n }} papers</p>
     </article>
     {% endfor %}
   </div>
 </section>
 
 <section class="wrap section">
-  <header class="section-head" style="--c: var(--red)">
-    <p class="kicker">Selected</p>
+  <header class="section-head">
     <h2>Featured papers</h2>
   </header>
   <div class="pub-list">
     {% for p in featured %}{% include pub.html pub=p %}{% endfor %}
   </div>
-  <p class="more"><a class="btn" href="{{ '/research/' | relative_url }}">All {{ site.data.publications.size }} works →</a></p>
+  <p class="more"><a class="btn" href="{{ '/research/' | relative_url }}">See all {{ site.data.publications.size }} works</a></p>
 </section>
 
 {% if site.posts.size > 0 %}
 <section class="wrap section">
-  <header class="section-head" style="--c: var(--yellow)">
-    <p class="kicker">Notes</p>
-    <h2>From the blog</h2>
+  <header class="section-head">
+    <h2>Recent posts</h2>
   </header>
   {% assign latest = site.posts | slice: 0, 3 %}
   {% include post-list.html posts=latest %}
-  <p class="more"><a class="btn" href="{{ '/blog/' | relative_url }}">All posts →</a></p>
+  <p class="more"><a class="btn" href="{{ '/blog/' | relative_url }}">Read the blog</a></p>
 </section>
 {% endif %}

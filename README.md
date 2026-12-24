@@ -1,8 +1,26 @@
 # chenbinhuang.github.io
 
-Personal site of Chenbin Huang. Jekyll on GitHub Pages, styled as a cross
-between a Mondrian painting and a Mini Metro map. No build step needed:
-push to `main` and GitHub Pages rebuilds it.
+Personal site of Chenbin Huang. Jekyll on GitHub Pages: push and GitHub
+Pages rebuilds it.
+
+## Style branches
+
+The content is the same on every branch; only the look differs.
+
+| Branch | Look |
+|---|---|
+| `mondrian-style` | Mondrian colour blocks + a Mini Metro research map |
+| `organic-style` | Dark fluorescence field, glowing cell clusters, a UMAP-style research plot |
+
+Content lives in `_data/`, `_posts/` and `scripts/`. Styling lives in
+`assets/`, `_layouts/`, `_includes/`, the page files (`index.html`,
+`research/`, `cv/`, `blog/`, `404.html`) and `_data/palette.yml`. To copy a content
+change (say, a new paper) to the other branch, commit it on its own and
+`git cherry-pick` it there.
+
+In `organic-style`, research-line colours always come from `_data/palette.yml`
+(by line order) and the `color:` in `_data/lines.yml` is ignored, so both
+branches can share `lines.yml`.
 
 ## Where things live
 
@@ -49,7 +67,7 @@ Append to `_data/lines.yml`:
 - id: spatial              # short id used in publications.yml
   name: Spatial omics      # shown in the legend and cards
   blurb: One or two sentences about the direction.
-  # color: "#3E9B4F"       # optional; otherwise the next colour in _data/palette.yml
+  # color: "#3E9B4F"       # optional (Mondrian style); otherwise the next colour in _data/palette.yml
 ```
 
 Then tag papers with `lines: [spatial]`. Order in the file = top-to-bottom on

@@ -4,33 +4,24 @@ layout: default
 {%- assign words = content | strip_html | number_of_words -%}
 {%- assign minutes = words | divided_by: 220 | plus: 1 -%}
 <article class="post" style="--c: var(--{{ page.line | default: 'blue' }})">
-  <header class="post-hero wrap">
-    <div class="post-hero__grid">
-      <div class="post-hero__title">
-        <p class="kicker"><a href="{{ '/blog/' | relative_url }}">← Blog</a></p>
-        <h1>{{ page.title }}</h1>
-        {% if page.summary %}<p class="post-hero__summary">{{ page.summary }}</p>{% endif %}
-      </div>
-      <div class="post-hero__color"></div>
-      <div class="post-hero__meta">
-        <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time>
-        <span>{{ minutes }} min read</span>
-      </div>
-      <div class="post-hero__blank"></div>
-    </div>
+  <header class="wrap post-head">
+    <p class="post-head__back"><a href="{{ '/blog/' | relative_url }}">Back to the blog</a></p>
+    <h1>{{ page.title }}</h1>
+    {% if page.summary %}<p class="lede">{{ page.summary }}</p>{% endif %}
+    <p class="post-head__meta"><time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time>, {{ minutes }} min read</p>
   </header>
 
-  <div class="wrap post-body">
+  <div class="wrap">
     <div class="prose">
       {{ content }}
     </div>
     {% if page.tags.size > 0 %}
-    <p class="post-tags">{% for t in page.tags %}<span class="tag">{{ t }}</span>{% endfor %}</p>
+    <p class="post-tags">{% for t in page.tags %}<span>{{ t }}</span>{% endfor %}</p>
     {% endif %}
 
     <nav class="post-nav" aria-label="More posts">
-      {% if page.previous %}<a class="post-nav__prev" href="{{ page.previous.url | relative_url }}"><span>← Previous stop</span>{{ page.previous.title }}</a>{% else %}<span></span>{% endif %}
-      {% if page.next %}<a class="post-nav__next" href="{{ page.next.url | relative_url }}"><span>Next stop →</span>{{ page.next.title }}</a>{% endif %}
+      {% if page.previous %}<a href="{{ page.previous.url | relative_url }}"><span>Older</span>{{ page.previous.title }}</a>{% else %}<span></span>{% endif %}
+      {% if page.next %}<a class="post-nav__next" href="{{ page.next.url | relative_url }}"><span>Newer</span>{{ page.next.title }}</a>{% endif %}
     </nav>
   </div>
 </article>

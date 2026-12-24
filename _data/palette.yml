@@ -1,13 +1,13 @@
-# Fallback colours for research lines, used in order when a line in
-# _data/lines.yml has no `color:`. Line 1 gets the 1st colour, line 2 the
-# 2nd, and so on (wrapping around). An explicit `color:` always wins.
-- "#D9352A"   # red
-- "#1F4FA3"   # blue
-- "#F2C318"   # yellow
-- "#3E9B4F"   # green
-- "#F08A24"   # orange
-- "#7B4FA0"   # purple
-- "#1A9AA6"   # teal
-- "#E2619B"   # pink
-- "#8D5B34"   # brown
-- "#7A7A7A"   # grey
+# Research-line colours for this theme (organic-style), used in line order:
+# line 1 gets the 1st colour, line 2 the 2nd, and so on (wrapping around).
+# Named after fluorophores, so they read well on the dark field.
+# Note: in this theme, `color:` in _data/lines.yml is ignored on purpose,
+# so the same content works with every style branch.
+- "#FF5C7A"   # mCherry
+- "#6E8BFF"   # DAPI
+- "#47DE8F"   # GFP
+- "#C77DFF"   # Cy5
+- "#3FD3E6"   # CFP
+- "#FFC24B"   # YFP
+- "#FF8F4F"   # tdTomato
+- "#9AE65C"   # mNeonGreen

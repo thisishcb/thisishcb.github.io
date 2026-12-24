@@ -2,28 +2,28 @@
 layout: page
 title: CV
 heading: Curriculum vitae
-kicker: The route so far
 line: yellow
 ---
 {%- assign cv = site.data.cv -%}
 {%- assign edu = cv.education | reverse -%}
 
 <section class="wrap section section--tight">
-  <ol class="route" aria-label="Education" style="--n: {{ edu.size }}">
+  <h2 class="visually-hidden">Education path</h2>
+  <ol class="path" style="--n: {{ edu.size }}">
     {% for e in edu %}
-    <li class="route__stop{% if e.status == 'expected' %} route__stop--next{% endif %}">
-      <span class="route__year">{{ e.year }}{% if e.status == 'expected' %}<small>expected</small>{% endif %}</span>
-      <span class="route__dot" aria-hidden="true"></span>
-      <span class="route__name">{{ e.degree }}</span>
-      <span class="route__where">{{ e.school }}{% if e.track %} · {{ e.track }}{% endif %}</span>
+    <li class="path__stop{% if e.status == 'expected' %} path__stop--next{% endif %}">
+      <span class="path__cell" aria-hidden="true"></span>
+      <span class="path__year">{{ e.year }}{% if e.status == 'expected' %} (expected){% endif %}</span>
+      <span class="path__name">{{ e.degree }}</span>
+      <span class="path__where">{{ e.school }}{% if e.track %}, {{ e.track }}{% endif %}</span>
     </li>
     {% endfor %}
   </ol>
 </section>
 
 <section class="wrap section cv-grid">
-  <div class="cv-block">
-    <header class="section-head" style="--c: var(--blue)"><h2>Experience</h2></header>
+  <div>
+    <h2>Experience</h2>
     <ol class="cv-list">
       {% for x in cv.experience %}
       <li style="--c: var(--{{ x.line }})">
@@ -36,16 +36,16 @@ line: yellow
     </ol>
   </div>
 
-  <div class="cv-block">
-    <header class="section-head" style="--c: var(--red)"><h2>Skills</h2></header>
-    <ul class="skill-blocks">
+  <div>
+    <h2>Skills</h2>
+    <ul class="skills">
       {% for s in cv.skills %}<li>{{ s }}</li>{% endfor %}
     </ul>
     <ul class="skill-areas">
       {% for s in cv.skill_areas %}<li>{{ s }}</li>{% endfor %}
     </ul>
 
-    <header class="section-head" style="--c: var(--yellow)"><h2>Education</h2></header>
+    <h2 class="cv-gap">Education</h2>
     <ol class="cv-list">
       {% for e in cv.education %}
       <li style="--c: var(--yellow)">
@@ -61,7 +61,7 @@ line: yellow
 
 <section class="wrap section">
   <p class="more">
-    <a class="btn" href="{{ '/research/' | relative_url }}">Publications & posters →</a>
-    {% if site.links.cv_pdf != "" %}<a class="btn btn--ghost" href="{{ site.links.cv_pdf | relative_url }}">Download PDF</a>{% endif %}
+    <a class="btn" href="{{ '/research/' | relative_url }}">Publications and posters</a>
+    {% if site.links.cv_pdf != "" %}<a class="btn btn--quiet" href="{{ site.links.cv_pdf | relative_url }}">Download the PDF</a>{% endif %}
   </p>
 </section>
