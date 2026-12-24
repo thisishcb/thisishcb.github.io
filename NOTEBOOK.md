@@ -222,14 +222,35 @@ original wide glow.
 
 ### Soften dots (the glass switch, bottom right)
 
-In `buildSoft()`: `goo(layer, dpr, cell, blur, lo, hi)`.
+Soften mode is a watercolour pass, `watercolor(layer, dpr, { ...options })`.
+Defaults are in `const WC = {...}`; each call can override them.
 
-- Islands: `goo(layers[1][0], dpr, 3, 2, 0.06, 0.18)`: lower `lo, hi` = fatter,
-  more merged blobs; higher = tighter shapes with gaps.
-- Background: `goo(layers[0][0], dpr, 8, 2, null)`: bigger `8` = broader,
-  smoother colour zones.
-- Small canvases (bands, CV trail): `[2.5, 1, 0.32, 0.46]` in `settle`;
-  404 numbers: `glyphGoo = [3, 2, 0.14, 0.3]`.
+| Option | Default | Does |
+|---|---|---|
+| `cell`, `rad` | per call | how coarse / how blurred the wash is (bigger = smoother, broader) |
+| `lo`, `hi` | per call | where the wash's edge falls; lower = fatter, more merged shapes. `lo: null` = no edge (the background) |
+| `wobble` | `0.45` | how ragged the edges are; `0` = smooth |
+| `rim` | `0.24` | darker pigment pooled just inside each edge; `0` = none |
+| `bleed` | `0.5` | faint colour feathering past the edge into the paper; `0` = none |
+| `blotch` | `0.1` | uneven pigment density across a wash |
+| `grain` | `0.2` | specks of paper showing through (granulation) |
+| `body` | `0.9` | wash opacity; lower = more transparent |
+| `lift` | `0` | thins colour toward white paper (background uses `0.22`) |
+| `fade` | `0` | ragged fade to nothing at the canvas edges (research strip, bands) |
+
+Where it's called:
+
+- Home + research islands, in `buildSoft()`:
+  `{ cell: 3, rad: 2, lo: 0.06, hi: 0.18, seed: 5 }`
+- Background wash, in `buildSoft()`:
+  `{ cell: 8, rad: 2, lo: null, blotch: 0.035, grain: 0.05, lift: 0.22, ... }`;
+  on the research strip it also gets `fade: 3.5` so it melts into the page.
+- Paper texture over the wash: `paperTile()` (bump strength `10 * bump`),
+  drawn at `fx.globalAlpha = 0.7` in `buildSoft()`.
+- Bands, CV trail: `[3, 2, 0.1, 0.26]` (cell, rad, lo, hi) in `settle`,
+  with `bleed: 0.45, rim: 0.18, fade: 3` in `applySoft`.
+- 404 numbers: `glyphGoo = [3, 2, 0.14, 0.3]`.
+- The old plain-blob version, `goo(...)`, is still in the file if wanted.
 - Paper marks in soften mode are reversed: white brushstrokes edged and
   streaked in the theme colour (`softPaper(..., light = true)`). Articles are
   warm white (`HIGHLIGHT`), other types a pale tint (`white:` in `family()`).

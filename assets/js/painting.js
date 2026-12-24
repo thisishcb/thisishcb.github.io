@@ -393,6 +393,130 @@
       }
     }
   }
+  /* ---------- watercolour (soften mode) ----------
+     Built on the same idea as goo(), plus what real watercolour does on paper:
+     - a ragged edge: the alpha cut is nudged by noise, so washes stop unevenly
+     - pigment pooling: a darker line just inside each edge, where it dried
+     - bleeding: a wider, fainter copy feathers out past the edge into the paper,
+       in fingers rather than a smooth halo
+     - blotches: pigment density drifts across a wash
+     - granulation: specks where the paper shows through
+     - transparency: a wash never quite covers the paper (body < 1)
+     o: { cell, rad, lo, hi, bleed, rim, blotch, wobble, grain, body, fade, seed } */
+  const WC = { bleed: 0.5, rim: 0.24, blotch: 0.1, wobble: 0.45, grain: 0.2, body: 0.9, lift: 0, fade: 0, seed: 7 };   // wobble: relative
+  function shrink(src, f) {
+    const w = Math.max(2, Math.round(src.width / f)), h = Math.max(2, Math.round(src.height / f));
+    let from = src;
+    if (f > 3) {
+      const mid = document.createElement("canvas");
+      mid.width = w * 2; mid.height = h * 2;
+      const mx = mid.getContext("2d"); mx.imageSmoothingQuality = "high"; mx.drawImage(src, 0, 0, mid.width, mid.height);
+      from = mid;
+    }
+    const sm = document.createElement("canvas"); sm.width = w; sm.height = h;
+    const sx = sm.getContext("2d", { willReadFrequently: true });
+    sx.imageSmoothingQuality = "high";
+    sx.drawImage(from, 0, 0, w, h);
+    return { sm, sx, w, h, img: sx.getImageData(0, 0, w, h) };
+  }
+  const grainCache = {};
+  function grainTile(dpr) {
+    if (grainCache[dpr]) return grainCache[dpr];
+    const n = 96, base = document.createElement("canvas");
+    base.width = base.height = n;
+    const bx = base.getContext("2d"), img = bx.createImageData(n, n), r = rng(61);
+    for (let i = 0; i < n * n; i++) { const v = r(); img.data[i * 4 + 3] = Math.round(255 * v * v * v); }
+    bx.putImageData(img, 0, 0);
+    const t = document.createElement("canvas");
+    t.width = t.height = Math.round(n * 1.3 * dpr);                // specks about 1.3 CSS px, soft-edged
+    const tx = t.getContext("2d"); tx.imageSmoothingQuality = "high"; tx.drawImage(base, 0, 0, t.width, t.height);
+    return (grainCache[dpr] = t);
+  }
+  const paperCache = {};
+  function paperTile(dpr) {                                         // cold-press paper: soft bumps and fibres
+    if (paperCache[dpr]) return paperCache[dpr];
+    const n = Math.round(180 * dpr), t = document.createElement("canvas");
+    t.width = t.height = n;
+    const tx = t.getContext("2d"), img = tx.createImageData(n, n), r = rng(92);
+    // value noise on a lattice that wraps, so the tile repeats without seams
+    const grid = (L) => { const g = new Float32Array(L * L); for (let i = 0; i < g.length; i++) g[i] = r(); return g; };
+    const L1 = 40, L2 = 90, g1 = grid(L1), g2 = grid(L2);
+    const sm = (q) => q * q * (3 - 2 * q);
+    const at = (g, L, u, v) => {
+      const xi = Math.floor(u), yi = Math.floor(v), xf = sm(u - xi), yf = sm(v - yi);
+      const x0 = xi % L, y0 = yi % L, x1 = (x0 + 1) % L, y1 = (y0 + 1) % L;
+      const A = g[y0 * L + x0], B = g[y0 * L + x1], C = g[y1 * L + x0], D = g[y1 * L + x1];
+      return A + (B - A) * xf + (C - A) * yf + (A - B - C + D) * xf * yf;
+    };
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const bump = at(g1, L1, (x / n) * L1, (y / n) * L1) * 0.7 + at(g2, L2, (x / n) * L2, (y / n) * L2) * 0.3;
+      const g = 255 - 10 * bump - 5 * r();
+      const i = (y * n + x) * 4;
+      img.data[i] = g; img.data[i + 1] = g - 1; img.data[i + 2] = g - 3; img.data[i + 3] = 255;
+    }
+    tx.putImageData(img, 0, 0);
+    return (paperCache[dpr] = t);
+  }
+  function watercolor(src, dpr, opts) {
+    const o = { ...WC, ...opts };
+    const f = o.cell * dpr;
+    const { sm, sx, w, h, img } = shrink(src, f);
+    const d = img.data, n = w * h;
+    const ch = () => new Float32Array(n);
+    const R = ch(), G = ch(), B = ch(), A = ch();
+    for (let i = 0; i < n; i++) {
+      const a = d[i * 4 + 3] / 255;
+      A[i] = a; R[i] = d[i * 4] * a; G[i] = d[i * 4 + 1] * a; B[i] = d[i * 4 + 2] * a;
+    }
+    const bleedOn = o.bleed > 0 && o.lo != null;
+    const Rb = bleedOn ? R.slice() : null, Gb = bleedOn ? G.slice() : null, Bb = bleedOn ? B.slice() : null, Ab = bleedOn ? A.slice() : null;
+    [R, G, B, A].forEach((c) => { boxBlur(c, w, h, o.rad); boxBlur(c, w, h, o.rad); });
+    if (bleedOn) [Rb, Gb, Bb, Ab].forEach((c) => { boxBlur(c, w, h, o.rad * 3); boxBlur(c, w, h, o.rad * 3); });
+    const n1 = noise2(o.seed), n2 = noise2(o.seed + 1), c = o.cell;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, a = A[i];
+      const X = x * c, Y = y * c;                                     // CSS px, so the texture scale is fixed
+      const N = (n1(X / 16, Y / 16) - 0.5) * 2 + (n1(X / 6 + 50, Y / 6) - 0.5);
+      let core = a, rimBand = 0;
+      if (o.lo != null) {
+        const aT = a < 1e-3 ? 0 : a * (1 + o.wobble * N);          // relative, so bare paper stays bare
+        core = smooth(o.lo, o.hi, aT);
+        rimBand = core * (1 - smooth(o.hi, o.hi + 0.22, aT + 0.04 * N));
+      }
+      let pr = R[i] / (a || 1) * core, pg = G[i] / (a || 1) * core, pb = B[i] / (a || 1) * core, al = core;
+      if (bleedOn) {
+        const ab = Ab[i];
+        if (ab > 1e-4) {
+          const fingers = 0.45 + 0.55 * n2(X / 8, Y / 8);
+          const ba = o.bleed * ab * fingers * (1 - core);
+          pr += (Rb[i] / ab) * ba; pg += (Gb[i] / ab) * ba; pb += (Bb[i] / ab) * ba; al += ba;
+        }
+      }
+      if (al > 1e-4) {
+        let m = (1 - o.rim * rimBand) * (1 + o.blotch * (n2(X / 42 + 9, Y / 42) - 0.5) * 2);
+        const L = o.lift, hl = [251, 246, 233];                         // lift: thin the wash toward white paper
+        d[i * 4] = Math.min(255, (pr / al) * m * (1 - L) + hl[0] * L);
+        d[i * 4 + 1] = Math.min(255, (pg / al) * m * (1 - L) + hl[1] * L);
+        d[i * 4 + 2] = Math.min(255, (pb / al) * m * (1 - L) + hl[2] * L);
+      }
+      if (o.lo != null) al *= o.body;
+      if (o.fade) al *= smooth(0, 1, Math.min(x, y, w - 1 - x, h - 1 - y) / o.fade + 0.35 * N);
+      d[i * 4 + 3] = 255 * Math.min(1, al);
+    }
+    sx.putImageData(img, 0, 0);
+    const out = document.createElement("canvas");
+    out.width = src.width; out.height = src.height;
+    const ox = out.getContext("2d"); ox.imageSmoothingQuality = "high";
+    ox.drawImage(sm, 0, 0, out.width, out.height);
+    if (o.grain) {                                                    // granulation: lift specks of paint
+      ox.globalCompositeOperation = "destination-out";
+      ox.globalAlpha = o.grain;
+      ox.fillStyle = ox.createPattern(grainTile(dpr), "repeat");
+      ox.fillRect(0, 0, out.width, out.height);
+      ox.globalCompositeOperation = "source-over"; ox.globalAlpha = 1;
+    }
+    return out;
+  }
   /** src: a canvas in device pixels. cell: CSS px per low-res pixel. lo/hi: alpha cut (null = keep). */
   function goo(src, dpr, cell, rad, lo, hi) {
     const f = cell * dpr;
@@ -515,7 +639,7 @@
     const dots = document.createElement("canvas");
     dots.width = c.width; dots.height = c.height;
     dots.getContext("2d").drawImage(c, 0, 0);
-    snaps.set(c, { dots, soft: null, after, opts: opts || [2.5, 1, 0.32, 0.46] });
+    snaps.set(c, { dots, soft: null, after, opts: opts || [3, 2, 0.1, 0.26] });
     applySoft(c, isSoft());
   }
   function applySoft(c, animate) {
@@ -523,7 +647,10 @@
     if (!rec) return;
     const on = isSoft();
     const dpr = c.width / (c.clientWidth || c.width);
-    if (on && !rec.soft) rec.soft = goo(rec.dots, dpr, ...rec.opts);
+    if (on && !rec.soft) {
+      const [cell, rad, lo, hi] = rec.opts;
+      rec.soft = watercolor(rec.dots, dpr, { cell, rad, lo, hi, bleed: 0.45, rim: 0.18, fade: 3, seed: c.width % 97 });
+    }
     const [a, b] = on ? [rec.dots, rec.soft] : [rec.soft || rec.dots, rec.dots];
     const x = c.getContext("2d");
     const paint = (t) => {
@@ -632,11 +759,27 @@
     }
     function buildSoft() {
       // ground into broad zones, islands and bridges into blobs, papers into solid marks
-      const parts = [goo(layers[0][0], dpr, 8, 2, null), goo(layers[1][0], dpr, 3, 2, 0.06, 0.18)];
+      // ground: a broad wash with drifting density; islands: washes that bleed into it
+      const parts = [
+        watercolor(layers[0][0], dpr, { cell: 8, rad: 2, lo: null, blotch: 0.035, grain: 0.05, lift: 0.22, seed: 3, fade: mode === "strip" ? 3.5 : 0 }),
+        watercolor(layers[1][0], dpr, { cell: 3, rad: 2, lo: 0.06, hi: 0.18, seed: 5 }),
+      ];
       let fx; [softFinal, fx] = off();
       fx.save(); fx.setTransform(1, 0, 0, 1, 0, 0);
       fx.fillStyle = LINEN; fx.fillRect(0, 0, softFinal.width, softFinal.height);
       parts.forEach((c) => fx.drawImage(c, 0, 0));
+      // the paper itself, pressed into the wash (only where there is wash, so the
+      // strip's ragged edge melts into the page with no rectangle)
+      const [pc, px2] = off();
+      px2.setTransform(1, 0, 0, 1, 0, 0);
+      px2.fillStyle = px2.createPattern(paperTile(dpr), "repeat");
+      px2.fillRect(0, 0, pc.width, pc.height);
+      px2.globalCompositeOperation = "destination-in";
+      px2.drawImage(parts[0], 0, 0);
+      fx.globalCompositeOperation = "multiply";
+      fx.globalAlpha = 0.7;
+      fx.drawImage(pc, 0, 0);
+      fx.globalCompositeOperation = "source-over"; fx.globalAlpha = 1;
       fx.restore();
       comp.papers.forEach((q) => softPaper(fx, q, 1, true));     // reversed: white brushstrokes
       requestAnimationFrame(() => softEl.classList.add("is-ready"));
