@@ -1,7 +1,7 @@
 ---
 title: "Welcome aboard: how this blog works"
 summary: "A first stop on the line, and a cheat sheet for writing posts in Markdown."
-line: red            # red | blue | yellow | ink, colours the header block and the station
+line: red            # red | blue | yellow | ink: the colour of the painted band under the title
 tags: [meta, markdown]
 math: true           # turn on KaTeX for this post (leave out if not needed)
 ---
@@ -53,7 +53,7 @@ $$
 | Blue | Single-cell atlases |
 | Yellow | Tools & web servers |
 
-> Block quotes get a yellow rule, Mondrian-style.
+> Block quotes get a dotted rule in the post's colour.
 
 - Images: put them in `assets/img/` and write `![alt text](/assets/img/figure.png)`.
 

@@ -3,14 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0B1020">
+  <meta name="theme-color" content="#EFEBE1">
   {% seo %}
   <link rel="icon" href="{{ '/assets/favicon.svg' | relative_url }}" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geologica:slnt,wght,CRSV,SHRP@-12..0,100..900,0..1,0..100&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ '/assets/css/painting.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  {%- assign pal = site.data.palette %}
+  <style>:root { --red: {{ pal[0] }}; --blue: {{ pal[1] }}; --yellow: {{ pal[2] }}; }</style>
   {% feed_meta %}
   {% if page.math %}
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
@@ -26,10 +28,8 @@
     {{ content }}
   </main>
   {% include footer.html %}
-  {% if page.embedding %}
   <script type="application/json" id="research-data">{"lines": {{ site.data.lines | jsonify }}, "palette": {{ site.data.palette | jsonify }}, "pubs": {{ site.data.publications | jsonify }}}</script>
-  <script src="{{ '/assets/js/embedding.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
-  {% endif %}
+  <script src="{{ '/assets/js/painting.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   <script src="{{ '/assets/js/site.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 </body>
 </html>

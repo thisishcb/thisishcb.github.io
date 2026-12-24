@@ -3,16 +3,17 @@ layout: page
 title: CV
 heading: Curriculum vitae
 line: yellow
+band: false
 ---
 {%- assign cv = site.data.cv -%}
 {%- assign edu = cv.education | reverse -%}
 
 <section class="wrap section section--tight">
   <h2 class="visually-hidden">Education path</h2>
-  <ol class="path" style="--n: {{ edu.size }}">
+  <ol class="path" data-trail style="--n: {{ edu.size }}">
     {% for e in edu %}
-    <li class="path__stop{% if e.status == 'expected' %} path__stop--next{% endif %}">
-      <span class="path__cell" aria-hidden="true"></span>
+    <li class="path__stop" data-next="{% if e.status == 'expected' %}true{% else %}false{% endif %}">
+      <span class="path__mark" data-stop aria-hidden="true"></span>
       <span class="path__year">{{ e.year }}{% if e.status == 'expected' %} (expected){% endif %}</span>
       <span class="path__name">{{ e.degree }}</span>
       <span class="path__where">{{ e.school }}{% if e.track %}, {{ e.track }}{% endif %}</span>
@@ -61,7 +62,7 @@ line: yellow
 
 <section class="wrap section">
   <p class="more">
-    <a class="btn" href="{{ '/research/' | relative_url }}">Publications and posters</a>
-    {% if site.links.cv_pdf != "" %}<a class="btn btn--quiet" href="{{ site.links.cv_pdf | relative_url }}">Download the PDF</a>{% endif %}
+    <a href="{{ '/research/' | relative_url }}">Publications and posters</a>
+    {% if site.links.cv_pdf != "" %}<a href="{{ site.links.cv_pdf | relative_url }}">Download the PDF</a>{% endif %}
   </p>
 </section>

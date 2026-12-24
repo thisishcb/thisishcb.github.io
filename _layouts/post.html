@@ -3,12 +3,13 @@ layout: default
 ---
 {%- assign words = content | strip_html | number_of_words -%}
 {%- assign minutes = words | divided_by: 220 | plus: 1 -%}
-<article class="post" style="--c: var(--{{ page.line | default: 'blue' }})">
+<article class="post" style="--c: var(--{{ page.line | default: 'blue' }}, var(--ink))">
   <header class="wrap post-head">
     <p class="post-head__back"><a href="{{ '/blog/' | relative_url }}">Back to the blog</a></p>
     <h1>{{ page.title }}</h1>
     {% if page.summary %}<p class="lede">{{ page.summary }}</p>{% endif %}
     <p class="post-head__meta"><time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time>, {{ minutes }} min read</p>
+    {% include band.html line=page.line %}
   </header>
 
   <div class="wrap">

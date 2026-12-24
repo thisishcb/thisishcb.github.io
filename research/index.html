@@ -2,14 +2,13 @@
 layout: page
 title: Research
 heading: Research and publications
-line: blue
-embedding: true
-lede: Single-cell methods, atlases and web tools for cancer and wound biology. Choose a theme under the plot to list only its papers.
+band: false
+lede: Single-cell methods, atlases and web tools for cancer and wound biology. Choose a theme under the painting to list only its papers.
 ---
 {%- assign groups = site.data.publications | group_by: "year" -%}
 
 <section class="wrap section section--tight">
-  {% include embedding.html %}
+  {% include painting-figure.html %}
 </section>
 
 <section class="wrap section">

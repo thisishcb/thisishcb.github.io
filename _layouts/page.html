@@ -1,8 +1,9 @@
 ---
 layout: default
 ---
-<section class="wrap page-head" style="--c: var(--{{ page.line | default: 'blue' }})">
+<header class="wrap page-head">
   <h1>{{ page.heading | default: page.title }}</h1>
   {% if page.lede %}<p class="lede">{{ page.lede }}</p>{% endif %}
-</section>
+  {% unless page.band == false %}{% include band.html line=page.line %}{% endunless %}
+</header>
 {{ content }}

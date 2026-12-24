@@ -11,6 +11,7 @@ The content is the same on every branch; only the look differs.
 |---|---|
 | `mondrian-style` | Mondrian colour blocks + a Mini Metro research map |
 | `organic-style` | Dark fluorescence field, glowing cell clusters, a UMAP-style research plot |
+| `seurat-style` | Pointillist painting (after Seurat) shaped like a UMAP; linen and serif pages |
 
 Content lives in `_data/`, `_posts/` and `scripts/`. Styling lives in
 `assets/`, `_layouts/`, `_includes/`, the page files (`index.html`,
@@ -18,9 +19,26 @@ Content lives in `_data/`, `_posts/` and `scripts/`. Styling lives in
 change (say, a new paper) to the other branch, commit it on its own and
 `git cherry-pick` it there.
 
-In `organic-style`, research-line colours always come from `_data/palette.yml`
-(by line order) and the `color:` in `_data/lines.yml` is ignored, so both
-branches can share `lines.yml`.
+In `organic-style` and `seurat-style`, research-line colours always come from
+`_data/palette.yml` (by line order) and the `color:` in `_data/lines.yml` is
+ignored, so every branch can share `lines.yml`.
+
+### How the Seurat painting works
+
+`assets/js/painting.js` paints the home page, the framed painting on the
+research page, the bands of dabs on inner pages and the CV trail, all from
+`_data/lines.yml` and `_data/publications.yml`:
+
+- each research line is an **island** of dabs in its palette colour (a family
+  of nearby hues plus flecks of the complement), sized by how many papers it has;
+- islands are placed by a small **force layout**: lines that share papers are
+  pulled together and joined by a **bridge** of dabs, unrelated lines drift apart;
+- a paper on **three or more** lines sits at a **junction** where streams from
+  each of its islands meet;
+- each paper is a knot of darker brushstrokes, larger with more citations.
+
+The painting is seeded, so it looks the same on every visit until the data
+changes.
 
 ## Where things live
 
@@ -28,11 +46,12 @@ branches can share `lines.yml`.
 |---|---|
 | Name, tagline, profile links | `_config.yml` |
 | Bio, role, citation numbers | `_data/profile.yml` |
-| Publications (and the metro map) | `_data/publications.yml` |
+| Publications (and the painting) | `_data/publications.yml` |
 | Research lines (colours, blurbs) | `_data/lines.yml` |
 | Education / experience / skills | `_data/cv.yml` |
 | Top navigation stations | `_data/nav.yml` |
-| Styles | `assets/css/main.css` |
+| Styles | `assets/css/main.css` (pages), `assets/css/painting.css` (home, painting widgets) |
+| The painting itself | `assets/js/painting.js` |
 
 ## Blogging
 
@@ -42,7 +61,7 @@ Add `_posts/YYYY-MM-DD-title.md`:
 ---
 title: "My post"
 summary: "Teaser for the list."
-line: blue        # red | blue | yellow | ink
+line: blue        # red | blue | yellow | ink: colour of the band under the title
 tags: [notes]
 math: true        # optional, enables KaTeX
 ---
@@ -55,9 +74,10 @@ Images go in `assets/img/`.
 ## Adding a paper
 
 Add an entry at the right place (newest first) in `_data/publications.yml`.
-Give it `lines: [blue]` (or two neighbouring lines for an interchange) and a
-`type` (`article`, `abstract`, `poster`, `preprint`). The metro map
-redraws itself.
+Give it `lines: [blue]` (any number of lines) and a `type` (`article`,
+`abstract`, `poster`, `preprint`). The painting repaints itself: one line puts
+the paper in that island, two put it on the bridge between them, three or more
+at a junction.
 
 ## Adding a research line
 
@@ -70,9 +90,10 @@ Append to `_data/lines.yml`:
   # color: "#3E9B4F"       # optional (Mondrian style); otherwise the next colour in _data/palette.yml
 ```
 
-Then tag papers with `lines: [spatial]`. Order in the file = top-to-bottom on
-the map. Two neighbouring lines on one paper bend to meet (interchange);
-lines further apart, or three or more, get a tall transfer station.
+Then tag papers with `lines: [spatial]`. The new line gets the next colour in
+`_data/palette.yml` (8 colours, then they repeat; add more there if needed),
+its own island, and bridges or junctions to any line it shares papers with.
+Nothing else to edit.
 
 ## Checking PubMed for new papers
 

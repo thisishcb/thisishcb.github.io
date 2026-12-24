@@ -1,32 +1,32 @@
-/* Home page painting: a pointillist field (after Seurat) shaped like a UMAP.
+/* Pointillist painting for the whole site (after Seurat), shaped like a UMAP.
  *
- * - The whole screen is covered in small dabs. A pale, slowly shifting field
- *   forms the ground; each research theme is a denser island built from a
- *   family of nearby hues plus a sprinkle of the complement, so colours mix
- *   in the eye the way Seurat's do.
- * - Papers are slightly larger, deeper dots inside their island; papers on two
- *   themes sit on a bridge of dabs between islands.
- * - Hovering an island shows its theme; hovering or focusing a paper shows its
- *   caption. On load the dabs are painted in over about two seconds.
+ *  <canvas data-painting="full">    home page: the whole screen is the painting
+ *  <canvas data-painting="framed">  research page: the same painting in a frame,
+ *                                   with theme buttons that filter the list below
+ *  <canvas data-dabs>               a painted band used as a divider on inner pages
+ *  <ol data-trail>                  the CV education path, painted as a trail
  *
- * Data: #research-data ({lines, palette, pubs}). Colours come from the palette
- * by line order, so content files stay shared with the other style branches.
+ * Layout. Each research line in _data/lines.yml becomes an island. Islands
+ * are placed by a small force layout, like a real embedding: lines that share
+ * papers are pulled together and joined by a bridge of dabs; unrelated lines
+ * drift apart. A paper on three or more lines sits at a junction where streams
+ * from each of its islands meet. Colours come from _data/palette.yml in line
+ * order, so a new line gets a colour, a place and bridges with no extra work.
+ *
+ * Data: #research-data ({lines, palette, pubs}).
  */
 (() => {
   "use strict";
-  const canvas = document.querySelector("[data-painting]");
-  const overlay = document.querySelector("[data-overlay]");
   const dataEl = document.getElementById("research-data");
-  if (!canvas || !dataEl) return;
-
-  const DATA = JSON.parse(dataEl.textContent);
+  const DATA = dataEl ? JSON.parse(dataEl.textContent) : { lines: [], palette: [], pubs: [] };
   const palette = DATA.palette && DATA.palette.length ? DATA.palette : ["#D9472B", "#2F4FA8", "#2E8B57"];
-  const LINES = DATA.lines.map((l, i) => ({ ...l, base: palette[i % palette.length] }));
+  const LINES = (DATA.lines || []).map((l, i) => ({ ...l, base: palette[i % palette.length] }));
   const IDX = Object.fromEntries(LINES.map((l, i) => [l.id, i]));
-  const PUBS = DATA.pubs
+  const PUBS = (DATA.pubs || [])
     .map((p) => ({ ...p, lines: (p.lines || []).filter((id) => id in IDX).sort((a, b) => IDX[a] - IDX[b]) }))
     .filter((p) => p.lines.length);
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const LINEN = "#EFEBE1";
 
   /* ---------- small maths ---------- */
   function rng(seed) {
@@ -44,7 +44,6 @@
     while (v === 0) v = r();
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   };
-  // smooth value noise in [0,1]
   function noise2(seed) {
     const hash = (x, y) => {
       let h = (x * 374761393 + y * 668265263 + seed * 2147483647) | 0;
@@ -58,9 +57,12 @@
       return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf;
     };
   }
+  const clamp01 = (t) => Math.max(0, Math.min(1, t));
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const strHash = (s) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
   function hexToHsl(hex) {
     const n = parseInt(hex.slice(1), 16);
-    let r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
     let h = 0, s = 0;
     const l = (mx + mn) / 2;
@@ -73,53 +75,121 @@
     return { h, s: s * 100, l: l * 100 };
   }
   const hsl = (h, s, l) => `hsl(${((h % 360) + 360) % 360} ${Math.max(0, Math.min(100, s))}% ${Math.max(0, Math.min(100, l))}%)`;
-
-  /** A Seurat-style colour family: neighbours of the base hue, plus complement. */
-  function family(base) {
-    const { h, s, l } = hexToHsl(base);
-    return {
-      main: [-18, -9, 0, 0, 9, 18].map((dh, i) => hsl(h + dh, s * (0.9 + (i % 3) * 0.08), l + (i % 2 ? 6 : -4))),
-      light: [hsl(h - 10, s * 0.7, l + 22), hsl(h + 12, s * 0.75, l + 18)],
-      deep: hsl(h, Math.min(100, s * 1.1), l - 9),
-      comp: [hsl(h + 180, s * 0.7, 58), hsl(h + 165, s * 0.6, 64)],
-    };
-  }
-  // the pale ground: linen, light ochre, sky, lilac, pale leaf
-  // ordered warm -> cool so the noise makes broad zones of sun and shade,
-  // with neighbours mixed in for shimmer
-  const GROUND = ["#EFD9A2", "#F2C9A4", "#EBB9A6", "#E4C9DA", "#CDC6E6", "#BCD3E6", "#C6E0D2", "#D7E5B4"]
-    .map((hex) => {                                  // lift toward the linen so the islands carry the colour
-      const n = parseInt(hex.slice(1), 16), k = 0.28, c = [0xF4, 0xEE, 0xE0];
-      const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v + (c[i] - v) * k));
-      return "#" + ch.map((v) => v.toString(16).padStart(2, "0")).join("");
-    });
-
-  const weightOf = (id) => {
-    const n = PUBS.filter((p) => p.lines.includes(id)).length;
-    const avg = PUBS.reduce((s, p) => s + p.lines.length, 0) / LINES.length || 1;
-    return Math.max(0.6, Math.min(1.6, n / avg));
-  };
   const bez = (p0, p1, p2, t) => ({
     x: (1 - t) ** 2 * p0.x + 2 * (1 - t) * t * p1.x + t * t * p2.x,
     y: (1 - t) ** 2 * p0.y + 2 * (1 - t) * t * p1.y + t * t * p2.y,
   });
 
+  /** A Seurat-style colour family: neighbours of the base hue, plus complement. */
+  const famCache = {};
+  function family(base) {
+    if (famCache[base]) return famCache[base];
+    const { h, s, l } = hexToHsl(base);
+    return (famCache[base] = {
+      main: [-18, -9, 0, 0, 9, 18].map((dh, i) => hsl(h + dh, s * (0.9 + (i % 3) * 0.08), l + (i % 2 ? 6 : -4))),
+      light: [hsl(h - 10, s * 0.7, l + 22), hsl(h + 12, s * 0.75, l + 18)],
+      deep: [hsl(h - 6, Math.min(100, s * 0.95), l - 21), hsl(h + 8, Math.min(100, s * 0.85), l - 31)],
+      comp: [hsl(h + 180, s * 0.7, 58), hsl(h + 165, s * 0.6, 64)],
+    });
+  }
+  // the pale ground, warm to cool so the noise makes broad zones of sun and shade
+  const GROUND = ["#EFD9A2", "#F2C9A4", "#EBB9A6", "#E4C9DA", "#CDC6E6", "#BCD3E6", "#C6E0D2", "#D7E5B4"].map((hex) => {
+    const n = parseInt(hex.slice(1), 16), k = 0.28, c = [0xf4, 0xee, 0xe0];
+    const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v + (c[i] - v) * k));
+    return "#" + ch.map((v) => v.toString(16).padStart(2, "0")).join("");
+  });
+  const HIGHLIGHT = "#FBF6E9";
+  const flow = noise2(7), tintA = noise2(11), tintB = noise2(23);
+  const strokeAngle = (x, y) => flow(x / 180, y / 180) * Math.PI * 2;
+
+  function dab(ctx, d) {
+    ctx.globalAlpha = d.a;
+    ctx.fillStyle = d.col;
+    ctx.beginPath();
+    ctx.ellipse(d.x, d.y, d.rx, d.ry, d.rot, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  /** Ground dabs over W x H. keep(x, y) in [0, 1] thins them out (for bands). */
+  function groundDabs(W, H, r, step, keep) {
+    const out = [];
+    for (let y = -step; y < H + step; y += step) {
+      for (let x = -step; x < W + step; x += step) {
+        const px = x + (r() - 0.5) * step * 1.1, py = y + (r() - 0.5) * step * 1.1;
+        const roll = r(), shimmer = r(), dir = r(), big = r(), white = r();
+        if (keep && roll > keep(px, py)) continue;
+        const t = tintA(px / 260, py / 260), t2 = tintB(px / 90, py / 90);
+        let gi = Math.floor((t * 0.75 + t2 * 0.25) * GROUND.length * 0.999);
+        if (shimmer < 0.3) gi = (gi + (dir < 0.5 ? 1 : GROUND.length - 1)) % GROUND.length;
+        out.push({ x: px, y: py, rx: 2.1 + big * 1.4, ry: 1.4 + big * 0.8, rot: strokeAngle(px, py), col: white < 0.04 ? HIGHLIGHT : GROUND[gi], a: 0.95 });
+      }
+    }
+    return out;
+  }
+  const lineStats = (() => {
+    const avg = PUBS.reduce((s, p) => s + p.lines.length, 0) / (LINES.length || 1) || 1;
+    return Object.fromEntries(LINES.map((l) => {
+      const n = PUBS.filter((p) => p.lines.includes(l.id)).length;
+      return [l.id, { n, w: Math.max(0.6, Math.min(1.6, n / avg)) }];
+    }));
+  })();
+
   /* ---------- composition ---------- */
-  function compose(W, H) {
+  function compose(W, H, mode, avoidW = 0) {
     const r = rng(1884);                       // the year La Grande Jatte was begun
     const narrow = W < 700;
-    const n = LINES.length;
-    const cx = W * (narrow ? 0.5 : 0.56), cy = H * (narrow ? 0.34 : 0.45);
-    const rx = W * (narrow ? 0.3 : 0.25), ry = H * (narrow ? 0.2 : 0.26);
     const unit = Math.min(W, H * (narrow ? 0.75 : 1));
+    const n = LINES.length;
+    const box = mode === "framed" ? { x0: W * 0.07, x1: W * 0.93, y0: H * 0.1, y1: H * 0.9 }
+      : narrow ? { x0: W * 0.06, x1: W * 0.94, y0: H * 0.05, y1: Math.max(H * 0.4, H - 300) }
+      : { x0: Math.max(W * 0.3, avoidW * 0.95, 400), x1: W * 0.96, y0: H * 0.07, y1: H * 0.93 };
+    const cap = unit * (mode === "framed" ? 0.1 : narrow ? 0.085 : 0.11);
+
+    /* force layout in island units: shared papers pull lines together */
+    const rho = LINES.map((l) => Math.sqrt(lineStats[l.id].w));
+    const S = LINES.map((a) => LINES.map((b) => (a === b ? 0 : PUBS.filter((p) => p.lines.includes(a.id) && p.lines.includes(b.id)).length)));
+    const P = LINES.map((_, i) => {
+      const ang = ((-150 + (i * 360) / Math.max(1, n)) * Math.PI) / 180;
+      return n === 1 ? { x: 0, y: 0 } : { x: Math.cos(ang) * 3.4, y: Math.sin(ang) * 3.4 };
+    });
+    for (let it = 0; it < 600; it++) {
+      for (let i = 0; i < n; i++)
+        for (let j = i + 1; j < n; j++) {
+          const dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, d = Math.hypot(dx, dy) || 0.01;
+          const sum = rho[i] + rho[j], w = S[i][j];
+          const minD = sum * 2.35;
+          const target = w > 0 ? sum * (2.35 + 0.9 / w) : sum * 3.2;
+          let f = 0;
+          if (w > 0 || d < target) f = (d - target) * 0.06;
+          if (d < minD) f += (d - minD) * 0.25;
+          P[i].x += ((dx / d) * f) / 2; P[i].y += ((dy / d) * f) / 2;
+          P[j].x -= ((dx / d) * f) / 2; P[j].y -= ((dy / d) * f) / 2;
+        }
+      const cx = P.reduce((s, p) => s + p.x, 0) / n, cy = P.reduce((s, p) => s + p.y, 0) / n;
+      P.forEach((p) => { p.x -= cx * 0.02; p.y -= cy * 0.02; });
+    }
+    /* rotate the layout to the angle that fits the space best, then fit */
+    const ext = rho.map((x) => x * 2.6);              // island + satellites + room for its name
+    let best = null;
+    for (let deg = 0; deg < 180; deg += 10) {
+      const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+      const Q = P.map((p) => ({ x: p.x * c - p.y * s, y: p.x * s + p.y * c }));
+      const bb = {
+        x0: Math.min(...Q.map((q, i) => q.x - ext[i])), x1: Math.max(...Q.map((q, i) => q.x + ext[i])),
+        y0: Math.min(...Q.map((q, i) => q.y - ext[i])), y1: Math.max(...Q.map((q, i) => q.y + ext[i])),
+      };
+      const sc = Math.min((box.x1 - box.x0) / (bb.x1 - bb.x0), (box.y1 - box.y0) / (bb.y1 - bb.y0));
+      if (!best || sc > best.sc * 1.03) best = { sc, Q, bb };
+    }
+    const scale = Math.min(best.sc, cap);
+    const tx = (box.x0 + box.x1) / 2 - ((best.bb.x0 + best.bb.x1) / 2) * scale;
+    const ty = (box.y0 + box.y1) / 2 - ((best.bb.y0 + best.bb.y1) / 2) * scale;
+    const gx = (best.Q.reduce((s, q) => s + q.x, 0) / (n || 1)) * scale + tx;
+    const gy = (best.Q.reduce((s, q) => s + q.y, 0) / (n || 1)) * scale + ty;
 
     const islands = LINES.map((l, i) => {
-      const ang = ((-150 + (i * 360) / n) * Math.PI) / 180 + (r() - 0.5) * 0.25;
-      const c = n === 1 ? { x: cx, y: cy } : { x: cx + Math.cos(ang) * rx, y: cy + Math.sin(ang) * ry };
-      const w = weightOf(l.id);
-      const s = unit * (n > 4 ? 0.085 : narrow ? 0.085 : 0.11) * Math.sqrt(w);
-      const dir = r() * Math.PI;
-      const dx = Math.cos(dir), dy = Math.sin(dir);
+      const c = { x: best.Q[i].x * scale + tx, y: best.Q[i].y * scale + ty };
+      const s = rho[i] * scale;
+      const dir = r() * Math.PI, dx = Math.cos(dir), dy = Math.sin(dir);
       const L = s * 2.3, bend = s * (0.5 + r() * 0.4) * (r() < 0.5 ? -1 : 1);
       const p0 = { x: c.x - (dx * L) / 2, y: c.y - (dy * L) / 2 };
       const p2 = { x: c.x + (dx * L) / 2, y: c.y + (dy * L) / 2 };
@@ -129,98 +199,115 @@
         const t = k / 6, b = bez(p0, p1, p2, t);
         blobs.push({ x: b.x, y: b.y, sd: s * (0.2 + 0.24 * Math.sin(Math.PI * t)), wgt: 1 });
       }
-      for (let k = 0; k < 2; k++) {                                     // small satellites, as in a real UMAP
-        const a = r() * Math.PI * 2, d = s * (1.35 + r() * 0.5);
+      // small satellites, as in a real UMAP, on the side away from the other islands
+      const away = n > 1 ? Math.atan2(c.y - gy, c.x - gx) : r() * Math.PI * 2;
+      for (let k = 0; k < 2; k++) {
+        const a = away + (r() - 0.5) * 1.6, d = s * (1.35 + r() * 0.45);
         blobs.push({ x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d, sd: s * (0.12 + r() * 0.06), wgt: 0.35 });
       }
-      return { ...l, c, s, w, p0, p1, p2, blobs, fam: family(l.base) };
+      return { ...l, key: "i:" + l.id, c, s, w: rho[i] ** 2, p0, p1, p2, blobs, fam: family(l.base) };
     });
     const byId = Object.fromEntries(islands.map((d) => [d.id, d]));
 
-    // bridges between islands that share papers
-    const pairCount = new Map();
-    PUBS.filter((p) => p.lines.length > 1).forEach((p) => {
-      const a = p.lines[0], b = p.lines[p.lines.length - 1];
-      const k = a + "|" + b;
-      pairCount.set(k, (pairCount.get(k) || 0) + 1);
-    });
-    const bridges = [...pairCount.entries()].map(([k, cnt]) => {
-      const [a, b] = k.split("|"), A = byId[a], B = byId[b];
-      const mx = (A.c.x + B.c.x) / 2, my = (A.c.y + B.c.y) / 2;
-      const len = Math.hypot(B.c.x - A.c.x, B.c.y - A.c.y) || 1;
-      const nx = -(B.c.y - A.c.y) / len, ny = (B.c.x - A.c.x) / len;
-      const bend = len * 0.12 * (r() < 0.5 ? -1 : 1);
-      return { a, b, cnt, A, B, p0: A.c, p1: { x: mx + nx * bend, y: my + ny * bend }, p2: B.c };
+    /* links: a bridge for papers on two lines, a junction for three or more */
+    const groups = {};
+    PUBS.filter((p) => p.lines.length > 1).forEach((p) => (groups[p.lines.join("|")] ||= []).push(p));
+    const links = Object.entries(groups).map(([k, ps]) => {
+      const ids = k.split("|"), members = ids.map((id) => byId[id]);
+      const link = { key: "l:" + k, lines: ids, cnt: ps.length, members, streams: [], path: [], sd: Math.min(...members.map((d) => d.s)) * 0.16 };
+      if (ids.length === 2) {
+        const [A, B] = members;
+        const mx = (A.c.x + B.c.x) / 2, my = (A.c.y + B.c.y) / 2;
+        const len = Math.hypot(B.c.x - A.c.x, B.c.y - A.c.y) || 1;
+        const bend = len * 0.12 * (r() < 0.5 ? -1 : 1);
+        link.streams.push({ p0: A.c, p1: { x: mx - ((B.c.y - A.c.y) / len) * bend, y: my + ((B.c.x - A.c.x) / len) * bend }, p2: B.c, A, B });
+      } else {
+        const hub = {
+          x: members.reduce((s, d) => s + d.c.x, 0) / members.length + gauss(r) * 8,
+          y: members.reduce((s, d) => s + d.c.y, 0) / members.length + gauss(r) * 8,
+        };
+        link.hub = hub;
+        members.forEach((A) => {
+          const mx = (A.c.x + hub.x) / 2, my = (A.c.y + hub.y) / 2, len = Math.hypot(hub.x - A.c.x, hub.y - A.c.y) || 1;
+          const bend = len * 0.1 * (r() < 0.5 ? -1 : 1);
+          link.streams.push({ p0: A.c, p1: { x: mx - ((hub.y - A.c.y) / len) * bend, y: my + ((hub.x - A.c.x) / len) * bend }, p2: hub, A });
+        });
+      }
+      // points for the reveal mask: a bridge grows in from both ends, a junction from its islands
+      link.streams.forEach((st) => {
+        for (let q = 0; q <= 28; q++) {
+          const t = q / 28, b = bez(st.p0, st.p1, st.p2, t);
+          link.path.push({ x: b.x, y: b.y, t: link.hub ? t : 1 - 2 * Math.abs(t - 0.5) });
+        }
+      });
+      return link;
     });
 
     /* dabs */
+    const ground = groundDabs(W, H, r, narrow ? 4.2 : 4.6);
     const dabs = [];
-    const flow = noise2(7), tint = noise2(11), tint2 = noise2(23);
-    const step = narrow ? 4.2 : 4.6;
-    for (let y = -step; y < H + step; y += step) {
-      for (let x = -step; x < W + step; x += step) {
-        const px = x + (r() - 0.5) * step * 1.1, py = y + (r() - 0.5) * step * 1.1;
-        const t = tint(px / 260, py / 260), t2 = tint2(px / 90, py / 90);
-        let gi = Math.floor((t * 0.75 + t2 * 0.25) * GROUND.length * 0.999);
-        if (r() < 0.3) gi = (gi + (r() < 0.5 ? 1 : GROUND.length - 1)) % GROUND.length;   // shimmer
-        dabs.push({
-          x: px, y: py, rx: 2.1 + r() * 1.4, ry: 1.4 + r() * 0.8,
-          rot: flow(px / 180, py / 180) * Math.PI * 2,
-          col: r() < 0.04 ? "#FBF6E9" : GROUND[gi], a: 0.95, layer: 0,
-        });
-      }
-    }
-    const area = (W * H) / (1440 * 900);
+    const push = (x, y, col, k = 1) => dabs.push({ x, y, rx: (1.9 + r() * 1.3) * k, ry: (1.3 + r() * 0.7) * k, rot: strokeAngle(x, y), col, a: 0.95 });
+    const anyFam = (link) => link.members[Math.floor(r() * link.members.length)].fam;
     islands.forEach((d) => {
-      const count = Math.round(4600 * d.w * Math.max(0.45, area));
+      const count = Math.round(0.47 * d.s * d.s);
       const wsum = d.blobs.reduce((s, b) => s + b.wgt, 0);
       d.blobs.forEach((b) => {
         const m = Math.round((count * b.wgt) / wsum);
         for (let i = 0; i < m; i++) {
-          const x = b.x + gauss(r) * b.sd, y = b.y + gauss(r) * b.sd;
-          const roll = r();
+          const x = b.x + gauss(r) * b.sd, y = b.y + gauss(r) * b.sd, roll = r();
           const col = roll < 0.07 ? d.fam.comp[Math.floor(r() * 2)]
             : roll < 0.2 ? d.fam.light[Math.floor(r() * 2)]
             : roll < 0.26 ? GROUND[Math.floor(r() * GROUND.length)]
             : d.fam.main[Math.floor(r() * d.fam.main.length)];
-          dabs.push({ x, y, rx: 1.9 + r() * 1.3, ry: 1.3 + r() * 0.7, rot: flow(x / 180, y / 180) * Math.PI * 2, col, a: 0.95, layer: 1 });
+          push(x, y, col);
         }
       });
     });
-    bridges.forEach((br) => {
-      const m = Math.min(800, 220 + br.cnt * 90) * Math.max(0.5, area);
-      const sd = Math.min(br.A.s, br.B.s) * 0.16;
-      for (let i = 0; i < m; i++) {
-        const t = 0.12 + r() * 0.76, b = bez(br.p0, br.p1, br.p2, t);
-        const x = b.x + gauss(r) * sd, y = b.y + gauss(r) * sd;
-        const fam = r() < t ? br.B.fam : br.A.fam;
-        const col = r() < 0.15 ? fam.light[Math.floor(r() * 2)] : fam.main[Math.floor(r() * fam.main.length)];
-        dabs.push({ x, y, rx: 1.5 + r() * 1.1, ry: 1.1 + r() * 0.6, rot: flow(x / 180, y / 180) * Math.PI * 2, col, a: 0.9, layer: 1 });
+    links.forEach((link) => {
+      link.streams.forEach((st) => {
+        const len = Math.hypot(st.p2.x - st.p0.x, st.p2.y - st.p0.y);
+        const m = Math.min(900, len * (0.7 + 0.22 * link.cnt));
+        for (let i = 0; i < m; i++) {
+          const t = link.hub ? 0.12 + r() * 0.88 : 0.1 + r() * 0.8;
+          const b = bez(st.p0, st.p1, st.p2, t), sd = link.sd * (link.hub ? 0.8 + 0.4 * t : 1);
+          const fam = link.hub ? (r() < t * 0.6 ? anyFam(link) : st.A.fam) : r() < t ? st.B.fam : st.A.fam;
+          push(b.x + gauss(r) * sd, b.y + gauss(r) * sd, r() < 0.15 ? fam.light[Math.floor(r() * 2)] : fam.main[Math.floor(r() * fam.main.length)], 0.95);
+        }
+      });
+      if (link.hub) {
+        for (let i = 0; i < 90 + link.cnt * 40; i++) {
+          const fam = anyFam(link);
+          push(link.hub.x + gauss(r) * link.sd * 1.8, link.hub.y + gauss(r) * link.sd * 1.8, fam.main[Math.floor(r() * fam.main.length)]);
+        }
       }
     });
 
     /* papers */
-    const papers = PUBS.map((p) => ({ p, rad: Math.min(8.5, 3.3 + 1.05 * Math.sqrt(p.cited || 0)) }));
+    const pk = Math.max(0.6, Math.min(1, scale / 80));                // smaller marks on smaller paintings
+    const papers = PUBS.map((p) => ({ p, rad: pk * Math.min(10.5, 4.8 + 1.1 * Math.sqrt(p.cited || 0)) }));
     islands.forEach((d) => {
       const mine = papers.filter((q) => q.p.lines.length === 1 && q.p.lines[0] === d.id)
         .sort((a, b) => (a.p.year || 9999) - (b.p.year || 9999) || (b.p.cited || 0) - (a.p.cited || 0));
       mine.forEach((q, k) => {
         const t = mine.length === 1 ? 0.5 : 0.1 + (0.8 * k) / (mine.length - 1);
-        const b = bez(d.p0, d.p1, d.p2, t);
-        const sd = d.s * (0.18 + 0.22 * Math.sin(Math.PI * t));     // follow the island's own thickness
+        const b = bez(d.p0, d.p1, d.p2, t), sd = d.s * (0.18 + 0.22 * Math.sin(Math.PI * t));
         q.x = b.x + gauss(r) * sd; q.y = b.y + gauss(r) * sd;
-        q.fam = d.fam;
+        q.fams = [d.fam]; q.group = d.key;
       });
     });
-    bridges.forEach((br) => {
-      const mine = papers.filter((q) => q.p.lines.length > 1 && q.p.lines[0] === br.a && q.p.lines[q.p.lines.length - 1] === br.b)
+    links.forEach((link) => {
+      const mine = papers.filter((q) => q.p.lines.join("|") === link.lines.join("|"))
         .sort((a, b) => (a.p.year || 9999) - (b.p.year || 9999));
       mine.forEach((q, k) => {
-        const t = mine.length === 1 ? 0.5 : 0.3 + (0.4 * k) / (mine.length - 1);
-        const b = bez(br.p0, br.p1, br.p2, t);
-        q.x = b.x + gauss(r) * 5; q.y = b.y + gauss(r) * 5;
-        q.fam = k % 2 ? br.B.fam : br.A.fam;
-        q.fam2 = k % 2 ? br.A.fam : br.B.fam;
+        if (link.hub) {
+          const a = k * 2.4, rr = 6 + 10 * Math.sqrt(k);
+          q.x = link.hub.x + Math.cos(a) * rr; q.y = link.hub.y + Math.sin(a) * rr;
+        } else {
+          const st = link.streams[0], t = mine.length === 1 ? 0.5 : 0.3 + (0.4 * k) / (mine.length - 1);
+          const b = bez(st.p0, st.p1, st.p2, t);
+          q.x = b.x + gauss(r) * 5; q.y = b.y + gauss(r) * 5;
+        }
+        q.fams = link.members.map((d) => d.fam); q.group = link.key;
       });
     });
     for (let it = 0; it < 60; it++) {                                   // keep papers from touching
@@ -230,169 +317,384 @@
           const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy) || 0.01, min = a.rad + b.rad + 12;
           if (dist < min) { const k = (min - dist) / 2; a.x -= (dx / dist) * k; a.y -= (dy / dist) * k; b.x += (dx / dist) * k; b.y += (dy / dist) * k; }
         }
+      papers.forEach((q) => { q.x = Math.max(q.rad + 16, Math.min(W - q.rad - 16, q.x)); q.y = Math.max(q.rad + 16, Math.min(H - q.rad - 16, q.y)); });
     }
-    return { islands, bridges, dabs, papers };
+    papers.forEach((q) => (q.rot = strokeAngle(q.x, q.y)));
+
+    /* framed mode: a painted border, as Seurat did on his later canvases */
+    const border = [];
+    if (mode === "framed") {
+      const cols = ["#34479A", "#4F3D8C", "#C5622D", "#2E6E8E", "#3B4FA3", "#B5532E"];
+      const band = 8, step = 3.4;
+      const put = (x, y, along) => border.push({ x: x + (r() - 0.5) * 1.6, y: y + (r() - 0.5) * 1.6, rx: 2.2 + r() * 0.8, ry: 1.4 + r() * 0.5, rot: along + (r() - 0.5) * 0.6, col: cols[Math.floor(r() * cols.length)], a: 0.95 });
+      for (let o = 1.8; o < band; o += step) {
+        for (let x = 0; x <= W; x += step) { put(x, o, 0); put(x, H - o, 0); }
+        for (let y = band; y <= H - band; y += step) { put(o, y, Math.PI / 2); put(W - o, y, Math.PI / 2); }
+      }
+    }
+    return { islands, links, ground, border, dabs, papers };
   }
 
-  /* ---------- painting ---------- */
-  let comp = null, W = 0, H = 0, ctx = null, raf = 0;
-
-  function setup() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = canvas.clientWidth; H = canvas.clientHeight;
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#E6DCC6";
-    ctx.fillRect(0, 0, W, H);
-  }
-  function dab(d) {
-    ctx.globalAlpha = d.a;
-    ctx.fillStyle = d.col;
-    ctx.beginPath();
-    ctx.ellipse(d.x, d.y, d.rx, d.ry, d.rot, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  function paintPaper(q) {
-    // a tight rosette: a deep centre with a ring of family colours
-    const r = rng(Math.round(q.x * 31 + q.y * 17));
-    // a halo of pale dabs clears a little light around the paper
-    ctx.globalAlpha = 0.97;
-    const ring = Math.round(10 + q.rad * 2.2);
-    for (let k = 0; k < ring; k++) {
-      const a = (k / ring) * Math.PI * 2 + r() * 0.3, d = q.rad + 3.2 + r() * 1.2;
-      ctx.fillStyle = r() < 0.75 ? "#FBF6E9" : q.fam.light[Math.floor(r() * 2)];
-      ctx.beginPath(); ctx.ellipse(q.x + Math.cos(a) * d, q.y + Math.sin(a) * d, 2.4, 1.6, a + Math.PI / 2, 0, Math.PI * 2); ctx.fill();
+  /* papers as brushwork: a small clearing, then a knot of deeper strokes
+     laid the same way, like a figure in the painting */
+  function paintPaper(ctx, q) {
+    const r = rng(Math.round(q.x * 31 + q.y * 17) + 5);
+    const type = q.p.type || "article";
+    // a pale clearing, two loose rows of light dabs
+    const nHalo = Math.round(12 + q.rad * 2.4);
+    for (let k = 0; k < nHalo; k++) {
+      const a = (k / nHalo) * Math.PI * 2 + r() * 0.5, d = q.rad + 0.5 + r() * 3.5, f = q.fams[Math.floor(r() * q.fams.length)];
+      dab(ctx, { x: q.x + Math.cos(a) * d, y: q.y + Math.sin(a) * d, rx: 2.3 + r(), ry: 1.5 + r() * 0.5, rot: q.rot + (r() - 0.5) * 0.8, col: r() < 0.68 ? HIGHLIGHT : f.light[Math.floor(r() * 2)], a: 0.9 });
     }
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = q.fam.deep;
-    ctx.beginPath(); ctx.arc(q.x, q.y, q.rad, 0, Math.PI * 2); ctx.fill();
-    if (q.fam2) {                                                       // half of the second theme's colour
-      ctx.fillStyle = q.fam2.deep;
-      ctx.beginPath(); ctx.arc(q.x, q.y, q.rad, -Math.PI / 2, Math.PI / 2); ctx.fill();
+    const n = Math.round(16 + q.rad * 4), k0 = Math.max(0.9, q.rad / 6);
+    for (let k = 0; k < n; k++) {
+      const f = q.fams[Math.floor(r() * q.fams.length)], roll = r();
+      let col;
+      if (type === "article") col = roll < 0.62 ? f.deep[Math.floor(r() * 2)] : roll < 0.9 ? f.main[Math.floor(r() * f.main.length)] : f.comp[0];
+      else col = roll < 0.25 ? f.deep[0] : roll < 0.8 ? f.main[Math.floor(r() * f.main.length)] : f.light[Math.floor(r() * 2)];
+      const ang = r() * Math.PI * 2;
+      const dist = (type === "preprint" ? 0.55 + 0.45 * r() : Math.sqrt(r())) * q.rad * 0.82;
+      dab(ctx, { x: q.x + Math.cos(ang) * dist, y: q.y + Math.sin(ang) * dist, rx: (2.4 + r() * 1.5) * k0, ry: (1.4 + r() * 0.7) * k0, rot: q.rot + (r() - 0.5) * 0.9, col, a: 0.97 });
     }
   }
 
-  function paint(animate) {
-    cancelAnimationFrame(raf);
-    setup();
-    comp = compose(W, H);
-    buildOverlay();
-    const order = comp.dabs.slice();
-    if (!animate) {
-      order.sort((a, b) => a.layer - b.layer).forEach(dab);
-      comp.papers.forEach(paintPaper);
-      ctx.globalAlpha = 1;
-      overlay.classList.add("is-ready");
-      return;
-    }
-    // ground first, islands over it, each in shuffled order, about 2.2 s in all
-    const r = rng(3);
-    const ground = order.filter((d) => d.layer === 0), isl = order.filter((d) => d.layer === 1);
-    [ground, isl].forEach((arr) => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } });
-    const queue = ground.concat(isl);
-    const per = Math.ceil(queue.length / 130);
-    let i = 0;
-    const step = () => {
-      const end = Math.min(queue.length, i + per);
-      for (; i < end; i++) dab(queue[i]);
-      if (i < queue.length) raf = requestAnimationFrame(step);
-      else { comp.papers.forEach(paintPaper); ctx.globalAlpha = 1; overlay.classList.add("is-ready"); }
+  /* ---------- a painting on a canvas ---------- */
+  function Painting(canvas) {
+    const mode = canvas.dataset.painting === "framed" ? "framed" : "full";
+    const host = canvas.parentElement;
+    const overlay = host.querySelector("[data-overlay]") || host.appendChild(Object.assign(document.createElement("div"), { className: "painting__overlay" }));
+    const linesBox = mode === "framed" ? host.closest("figure")?.querySelector("[data-painting-lines]") : null;
+    let W = 0, H = 0, dpr = 1, ctx, comp, base, final, maskC, maskX, tmpC, tmpX, raf = 0;
+    let filter = null, veil = 0;
+
+    const off = () => {
+      const c = document.createElement("canvas");
+      c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+      const x = c.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return [c, x];
     };
-    raf = requestAnimationFrame(step);
+    function build() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = host.clientWidth; H = host.clientHeight;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const label = mode === "full" ? document.querySelector(".label") : null;
+      comp = compose(W, H, mode, label && W >= 700 ? label.offsetWidth : 0);
+      let bx; [base, bx] = off();
+      bx.fillStyle = LINEN; bx.fillRect(0, 0, W, H);
+      comp.ground.forEach((d) => dab(bx, d));
+      comp.border.forEach((d) => dab(bx, d));
+      bx.globalAlpha = 1;
+      let fx; [final, fx] = off();
+      fx.drawImage(base, 0, 0, W, H);
+      comp.dabs.forEach((d) => dab(fx, d));
+      comp.papers.forEach((q) => paintPaper(fx, q));
+      comp.border.forEach((d) => dab(fx, d));
+      fx.globalAlpha = 1;
+      [maskC, maskX] = off();
+      [tmpC, tmpX] = off();
+      buildOverlay();
+    }
+
+    /* a soft mask over the parts that are "in": islands, links and papers */
+    function drawMask(prog, only) {
+      maskX.save(); maskX.setTransform(1, 0, 0, 1, 0, 0); maskX.clearRect(0, 0, maskC.width, maskC.height); maskX.restore();
+      const blot = (x, y, R) => {
+        if (R < 0.5) return;
+        const g = maskX.createRadialGradient(x, y, R * 0.4, x, y, R);
+        g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
+        maskX.fillStyle = g; maskX.beginPath(); maskX.arc(x, y, R, 0, Math.PI * 2); maskX.fill();
+      };
+      comp.islands.forEach((d) => {
+        if (only && d.id !== only) return;
+        const e = ease(prog(d.key));
+        if (e > 0) d.blobs.forEach((b) => blot(b.x, b.y, b.sd * 3.4 * e));
+      });
+      comp.links.forEach((L) => {
+        if (only && !L.lines.includes(only)) return;
+        const p = prog(L.key);
+        // when one theme is chosen, stop the bridge at the other islands' shores
+        const others = only ? L.members.filter((d) => d.id !== only) : [];
+        if (p > 0) L.path.forEach((pt) => {
+          if (pt.t > p || others.some((d) => Math.hypot(pt.x - d.c.x, pt.y - d.c.y) < d.s * 1.1)) return;
+          blot(pt.x, pt.y, L.sd * 3.6 + 8);
+        });
+        if (L.hub && p > 0.7) blot(L.hub.x, L.hub.y, (L.sd * 6 + 20) * ease((p - 0.7) / 0.3));
+      });
+      comp.papers.forEach((q) => {
+        if (only && !q.p.lines.includes(only)) return;
+        const e = ease(prog(q.group));
+        if (e > 0) blot(q.x, q.y, (q.rad + 14) * e);
+      });
+    }
+
+    /* the entrance: the ground fades in, then each island blooms from its core */
+    function reveal() {
+      cancelAnimationFrame(raf);
+      const sched = {};
+      comp.islands.forEach((d, i) => (sched[d.key] = { start: 450 + i * 280, dur: 1500 }));
+      comp.links.forEach((L) => {
+        const s = Math.max(...L.lines.map((id) => sched["i:" + id].start));
+        sched[L.key] = { start: s + 900, dur: 1100 };
+      });
+      const end = Math.max(...Object.values(sched).map((v) => v.start + v.dur), 900);
+      const prog = (t) => (key) => { const s = sched[key]; return s ? clamp01((t - s.start) / s.dur) : 1; };
+      const t0 = performance.now();
+      const frame = (now) => {
+        const t = now - t0;
+        ctx.globalAlpha = 1; ctx.fillStyle = LINEN; ctx.fillRect(0, 0, W, H);
+        ctx.globalAlpha = ease(clamp01(t / 700)); ctx.drawImage(base, 0, 0, W, H); ctx.globalAlpha = 1;
+        drawMask(prog(t), null);
+        tmpX.save(); tmpX.setTransform(1, 0, 0, 1, 0, 0);
+        tmpX.globalCompositeOperation = "copy"; tmpX.drawImage(final, 0, 0);
+        tmpX.globalCompositeOperation = "destination-in"; tmpX.drawImage(maskC, 0, 0);
+        tmpX.restore();
+        ctx.drawImage(tmpC, 0, 0, W, H);
+        if (t < end) raf = requestAnimationFrame(frame);
+        else finish();
+      };
+      raf = requestAnimationFrame(frame);
+    }
+    function finish() {
+      draw();
+      host.classList.add("is-ready");
+    }
+    function draw() {
+      ctx.globalAlpha = 1;
+      ctx.drawImage(final, 0, 0, W, H);
+      if (veil > 0 && filter) {
+        drawMask(() => 1, filter);
+        // a linen veil over everything except the chosen theme
+        tmpX.save(); tmpX.setTransform(1, 0, 0, 1, 0, 0);
+        tmpX.globalCompositeOperation = "copy";
+        tmpX.fillStyle = `rgba(239,235,225,${0.8 * veil})`; tmpX.fillRect(0, 0, tmpC.width, tmpC.height);
+        tmpX.globalCompositeOperation = "destination-out";
+        tmpX.drawImage(maskC, 0, 0);
+        tmpX.restore();
+        ctx.drawImage(tmpC, 0, 0, W, H);
+        comp.border.forEach((d) => dab(ctx, d));               // the frame stays as painted
+        ctx.globalAlpha = 1;
+      }
+    }
+    function setFilter(id) {
+      const from = veil, to = id ? 1 : 0;
+      if (id) filter = id;
+      cancelAnimationFrame(raf);
+      const t0 = performance.now(), dur = REDUCED ? 0 : 380;
+      const step = (now) => {
+        const k = dur ? clamp01((now - t0) / dur) : 1;
+        veil = from + (to - from) * ease(k);
+        draw();
+        if (k < 1) raf = requestAnimationFrame(step);
+        else if (!id) filter = null;
+      };
+      raf = requestAnimationFrame(step);
+      Object.values(names).forEach((el) => el.classList.toggle("is-dim", !!id && el.dataset.line !== id));
+      overlay.querySelectorAll(".paper-hit").forEach((b) => { b.hidden = !!id && !b.dataset.lines.split(" ").includes(id); });
+    }
+
+    /* ---------- overlay: names, paper targets, caption ---------- */
+    const caption = document.createElement("div");
+    caption.className = "caption";
+    caption.hidden = true;
+    caption.setAttribute("role", "status");
+    let names = {}, hideTimer, pinned = null, lit = [], px = -1, py = -1;
+    const linkFor = (p) => p.doi ? `https://doi.org/${p.doi}` : p.url ? p.url : `https://scholar.google.com/scholar?q=${encodeURIComponent(p.title)}`;
+    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    function buildOverlay() {
+      overlay.innerHTML = "";
+      overlay.appendChild(caption);
+      names = {};
+      const gx = comp.islands.reduce((s, d) => s + d.c.x, 0) / (comp.islands.length || 1);
+      const gy = comp.islands.reduce((s, d) => s + d.c.y, 0) / (comp.islands.length || 1);
+      comp.islands.forEach((d) => {
+        const el = document.createElement("span");
+        el.className = "island-name" + (mode === "framed" ? " is-on is-fixed" : "");
+        el.dataset.line = d.id;
+        el.textContent = d.name;
+        overlay.appendChild(el);
+        let ox = d.c.x - gx, oy = d.c.y - gy;
+        if (comp.islands.length === 1) { ox = 0; oy = -1; }
+        const len = Math.hypot(ox, oy) || 1, half = el.offsetWidth / 2 + 14;
+        el.style.left = `${Math.max(half, Math.min(W - half, d.c.x + (ox / len) * d.s * 2.1))}px`;
+        el.style.top = `${Math.max(30, Math.min(H - 30, d.c.y + (oy / len) * d.s * 2.1))}px`;
+        names[d.id] = el;
+      });
+      comp.papers.forEach((q) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "paper-hit";
+        b.dataset.lines = q.p.lines.join(" ");
+        b.style.left = `${q.x}px`; b.style.top = `${q.y}px`;
+        b.setAttribute("aria-label", `${q.p.title}${q.p.year ? `, ${q.p.year}` : ""}`);
+        b.addEventListener("mouseenter", () => show(q));
+        b.addEventListener("focus", () => show(q));
+        b.addEventListener("mouseleave", () => { if (pinned !== q) hideSoon(); });
+        b.addEventListener("blur", () => { if (pinned !== q) hideSoon(); });
+        b.addEventListener("click", (e) => { e.stopPropagation(); pinned = q; show(q); });
+        overlay.appendChild(b);
+      });
+    }
+    function show(q) {
+      clearTimeout(hideTimer);
+      const p = q.p;
+      const bits = [p.venue, p.year].filter(Boolean).join(", ");
+      caption.innerHTML =
+        `<p class="caption__title">${esc(p.title)}</p><p class="caption__meta">${esc(bits)}${p.cited ? `, cited ${p.cited}` : ""}</p>` +
+        `<p class="caption__lines">${p.lines.map((id) => `<span><i style="--c:${LINES[IDX[id]].base}"></i>${esc(LINES[IDX[id]].name)}</span>`).join("")}</p>` +
+        `<a href="${esc(linkFor(p))}" target="_blank" rel="noopener">Read the paper</a>` +
+        (p.tool ? `<a href="${esc(p.tool)}" target="_blank" rel="noopener">Open the web tool</a>` : "");
+      caption.hidden = false;
+      const half = caption.offsetWidth / 2;
+      caption.style.left = `${Math.max(half + 10, Math.min(W - half - 10, q.x))}px`;
+      const below = q.y < caption.offsetHeight + 30;
+      caption.classList.toggle("below", below);
+      caption.style.top = `${below ? q.y + q.rad : q.y - q.rad}px`;
+      if (mode === "full") highlight(p.lines);
+    }
+    function hide() { caption.hidden = true; pinned = null; if (mode === "full") highlight([]); }
+    function hideSoon() {
+      hideTimer = setTimeout(() => { if (!caption.matches(":hover")) { hide(); islandAt(px, py); } }, 260);
+    }
+    caption.addEventListener("mouseleave", () => { if (!pinned) hideSoon(); });
+    caption.addEventListener("click", (e) => e.stopPropagation());
+    document.addEventListener("click", hide);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+    function highlight(ids) {
+      lit = ids;
+      Object.entries(names).forEach(([id, el]) => el.classList.toggle("is-on", ids.includes(id)));
+    }
+    function islandAt(x, y) {
+      if (mode !== "full" || !comp || !caption.hidden) return;
+      const ids = comp.islands.filter((d) => d.blobs.some((b) => b.wgt === 1 && Math.hypot(x - b.x, y - b.y) < b.sd * 2.2)).map((d) => d.id);
+      if (ids.join() !== lit.join()) highlight(ids);
+    }
+    host.addEventListener("pointermove", (e) => {
+      const rect = host.getBoundingClientRect();
+      px = e.clientX - rect.left; py = e.clientY - rect.top;
+      islandAt(px, py);
+    }, { passive: true });
+
+    /* framed mode: theme buttons under the painting filter the paper list */
+    if (linesBox) {
+      linesBox.innerHTML = "";
+      LINES.forEach((l) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("aria-pressed", "false");
+        b.dataset.line = l.id;
+        b.innerHTML = `<i style="--c:${l.base}" aria-hidden="true"></i>${esc(l.name)} <span>${lineStats[l.id].n}</span>`;
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const on = b.getAttribute("aria-pressed") !== "true";
+          linesBox.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", "false"));
+          b.setAttribute("aria-pressed", String(on));
+          hide();
+          setFilter(on ? l.id : null);
+          document.dispatchEvent(new CustomEvent("research:line", { detail: { line: on ? l.id : null, name: l.name } }));
+        });
+        linesBox.appendChild(b);
+      });
+    }
+
+    /* go */
+    build();
+    ctx.fillStyle = LINEN; ctx.fillRect(0, 0, W, H);
+    const start = () => (REDUCED ? finish() : reveal());
+    if (mode === "framed" && "IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); start(); } }, { threshold: 0.3 });
+      io.observe(host);
+    } else start();
+
+    let lastW = W, lastH = H, rt;
+    new ResizeObserver(() => {
+      clearTimeout(rt);
+      rt = setTimeout(() => {
+        const w = host.clientWidth, h = host.clientHeight;
+        // ignore small height changes from mobile browser toolbars
+        if (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < (mode === "full" ? 120 : 2)) return;
+        lastW = w; lastH = h;
+        cancelAnimationFrame(raf);
+        build();
+        veil = filter ? 1 : 0;
+        finish();
+      }, 150);
+    }).observe(host);
   }
 
-  /* ---------- overlay: island names, paper targets, caption ---------- */
-  const caption = document.createElement("div");
-  caption.className = "caption";
-  caption.hidden = true;
-  caption.setAttribute("role", "status");
-  let names = {}, hideTimer, pinned = null;
-
-  const linkFor = (p) => p.doi ? `https://doi.org/${p.doi}` : p.url ? p.url : `https://scholar.google.com/scholar?q=${encodeURIComponent(p.title)}`;
-  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-  function buildOverlay() {
-    overlay.innerHTML = "";
-    overlay.appendChild(caption);
-    names = {};
-    comp.islands.forEach((d) => {
-      const el = document.createElement("span");
-      el.className = "island-name";
-      el.textContent = d.name;
-      // put the name just outside the island, on the side away from the centre
-      const ox = d.c.x - W * 0.55, oy = d.c.y - H * 0.45, len = Math.hypot(ox, oy) || 1;
-      overlay.appendChild(el);
-      const half = el.offsetWidth / 2 + 12;
-      el.style.left = `${Math.max(half, Math.min(W - half, d.c.x + (ox / len) * d.s * 1.9))}px`;
-      el.style.top = `${Math.max(24, Math.min(H - 24, d.c.y + (oy / len) * d.s * 1.9))}px`;
-      names[d.id] = el;
+  /* ---------- painted bands and the CV trail ---------- */
+  function paintBand(c) {
+    const W = c.clientWidth, H = c.clientHeight;
+    if (!W || !H) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const r = rng(strHash(c.dataset.seed || location.pathname));
+    const fadeX = Math.min(120, W * 0.15);
+    const keep = (x, y) => Math.max(0, Math.min(1, x / fadeX, (W - x) / fadeX) * Math.min(1, (1 - Math.abs(y / H - 0.5) * 2) * 1.7));
+    groundDabs(W, H, r, 4.4, keep).forEach((d) => dab(ctx, d));
+    const tones = (c.dataset.tones || "").split(",").map((s) => s.trim()).filter((s) => /^#[0-9a-f]{6}$/i.test(s));
+    tones.forEach((tone, k) => {
+      const fam = family(tone);
+      const cx = tones.length === 1 ? W * 0.16 : W * (0.12 + (0.76 * k) / (tones.length - 1));
+      const sx = Math.min(W * 0.12, 160);
+      const m = Math.round(sx * H * 0.06);
+      for (let i = 0; i < m; i++) {
+        const x = cx + gauss(r) * sx, y = H / 2 + gauss(r) * H * 0.16, roll = r(), pick = r(), big = r();
+        if (r() > keep(x, y)) continue;
+        dab(ctx, { x, y, rx: 1.9 + big * 1.2, ry: 1.3 + big * 0.6, rot: strokeAngle(x, y), col: roll < 0.08 ? fam.comp[0] : roll < 0.22 ? fam.light[0] : fam.main[Math.floor(pick * fam.main.length)], a: 0.95 });
+      }
     });
-    comp.papers.forEach((q) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "paper-hit";
-      b.style.left = `${q.x}px`; b.style.top = `${q.y}px`;
-      b.setAttribute("aria-label", `${q.p.title}${q.p.year ? `, ${q.p.year}` : ""}`);
-      b.addEventListener("mouseenter", () => show(q, b));
-      b.addEventListener("focus", () => show(q, b));
-      b.addEventListener("mouseleave", () => { if (pinned !== q) hideSoon(); });
-      b.addEventListener("blur", () => { if (pinned !== q) hideSoon(); });
-      b.addEventListener("click", (e) => { e.stopPropagation(); pinned = q; show(q, b); });
-      overlay.appendChild(b);
+    ctx.globalAlpha = 1;
+  }
+
+  function paintTrail(list) {
+    let c = list.querySelector("canvas.trail");
+    if (!c) { c = document.createElement("canvas"); c.className = "trail"; c.setAttribute("aria-hidden", "true"); list.prepend(c); }
+    const W = list.clientWidth, H = 64;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.style.height = `${H}px`;
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const lr = list.getBoundingClientRect();
+    const stops = [...list.querySelectorAll("[data-stop]")].map((el, i) => {
+      const b = el.getBoundingClientRect();
+      return { x: b.left + b.width / 2 - lr.left, y: H / 2, next: el.closest("li")?.dataset.next === "true", fam: family(palette[i % palette.length]) };
     });
+    if (!stops.length) return;
+    const r = rng(2028);
+    const last = stops[stops.length - 1];
+    const keep = (x, y) => Math.max(0, Math.min(1, x / 60, (last.x + 40 - x) / 60) * Math.min(1, (1 - Math.abs(y / H - 0.5) * 2) * 1.6));
+    groundDabs(W, H, r, 4.2, keep).forEach((d) => dab(ctx, d));
+    for (let i = 0; i < stops.length - 1; i++) {
+      const A = stops[i], B = stops[i + 1], len = B.x - A.x;
+      const m = Math.round(len * 3);
+      for (let k = 0; k < m; k++) {
+        const t = r(), y = H / 2 + Math.sin(t * Math.PI * 2) * 4 + gauss(r) * 3.4, skip = r(), pick = r(), roll = r(), rot = (r() - 0.5) * 0.7;
+        if (B.next && skip < t * 0.7) continue;                 // the road ahead is still being painted
+        const fam = pick < t ? B.fam : A.fam;
+        dab(ctx, { x: A.x + len * t, y, rx: 1.9 + roll * 1.2, ry: 1.3 + roll * 0.6, rot, col: roll < 0.15 ? fam.light[0] : fam.main[Math.floor(roll * fam.main.length)], a: 0.95 });
+      }
+    }
+    stops.forEach((s) => paintPaper(ctx, { x: s.x, y: s.y, rad: 8, rot: 0, fams: [s.fam], p: { type: s.next ? "preprint" : "article" } }));
+    ctx.globalAlpha = 1;
   }
 
-  function show(q, anchor) {
-    clearTimeout(hideTimer);
-    const p = q.p;
-    const bits = [p.venue, p.year].filter(Boolean).join(", ");
-    caption.innerHTML =
-      `<p>${esc(p.title)}</p><p class="caption__meta">${esc(bits)}${p.cited ? `, cited ${p.cited}` : ""}</p>` +
-      `<a href="${esc(linkFor(p))}" target="_blank" rel="noopener">Read the paper</a>` +
-      (p.tool ? `<a href="${esc(p.tool)}" target="_blank" rel="noopener">Open the web tool</a>` : "");
-    caption.hidden = false;
-    const half = caption.offsetWidth / 2;
-    caption.style.left = `${Math.max(half + 10, Math.min(W - half - 10, q.x))}px`;
-    const below = q.y < caption.offsetHeight + 30;
-    caption.classList.toggle("below", below);
-    caption.style.top = `${below ? q.y + q.rad : q.y - q.rad}px`;
-    highlight(p.lines);
-  }
-  function hideSoon() {
-    hideTimer = setTimeout(() => { if (!caption.matches(":hover")) { caption.hidden = true; pinned = null; highlight([]); islandAt(px, py); } }, 260);
-  }
-  caption.addEventListener("mouseleave", () => { if (!pinned) hideSoon(); });
-  caption.addEventListener("click", (e) => e.stopPropagation());
-  document.addEventListener("click", () => { pinned = null; caption.hidden = true; highlight([]); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { pinned = null; caption.hidden = true; highlight([]); } });
-
-  let lit = [];
-  function highlight(ids) {
-    lit = ids;
-    Object.entries(names).forEach(([id, el]) => el.classList.toggle("is-on", ids.includes(id)));
-  }
-  // pointer over an island shows its name
-  let px = -1, py = -1;
-  function islandAt(x, y) {
-    if (!comp || !caption.hidden) return;
-    const hits = comp.islands.filter((d) => d.blobs.some((b) => b.wgt === 1 && Math.hypot(x - b.x, y - b.y) < b.sd * 2.2));
-    const ids = hits.map((d) => d.id);
-    if (ids.join() !== lit.join()) highlight(ids);
-  }
-  window.addEventListener("pointermove", (e) => { px = e.clientX; py = e.clientY; islandAt(px, py); }, { passive: true });
-
-  /* ---------- go ---------- */
-  const start = () => paint(!REDUCED);
-  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(start);
-  let rt, lastW = window.innerWidth, lastH = window.innerHeight;
-  window.addEventListener("resize", () => {
-    clearTimeout(rt);
-    rt = setTimeout(() => {
-      // ignore tiny height changes from mobile browser toolbars
-      if (Math.abs(window.innerWidth - lastW) < 2 && Math.abs(window.innerHeight - lastH) < 120) return;
-      lastW = window.innerWidth; lastH = window.innerHeight;
-      caption.hidden = true; paint(false);
-    }, 150);
-  });
+  /* ---------- start ---------- */
+  const go = () => {
+    document.querySelectorAll("[data-painting]").forEach((c) => Painting(c));
+    const bands = [...document.querySelectorAll("canvas[data-dabs]")];
+    const trails = [...document.querySelectorAll("[data-trail]")];
+    const paintAll = () => { bands.forEach(paintBand); trails.forEach(paintTrail); };
+    paintAll();
+    let lastW = window.innerWidth, rt;
+    window.addEventListener("resize", () => {
+      clearTimeout(rt);
+      rt = setTimeout(() => { if (Math.abs(window.innerWidth - lastW) > 1) { lastW = window.innerWidth; paintAll(); } }, 150);
+    });
+  };
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(go);
 })();
