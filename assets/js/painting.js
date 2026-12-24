@@ -359,6 +359,113 @@
     return { islands, links, ground, dabs, papers };
   }
 
+  /* ---------- "Soften dots": dots of one colour merge into one blob ----------
+     The metaball trick: shrink the layer (which averages neighbouring dabs),
+     blur it so dabs overlap, then cut its alpha back to a hard-ish edge.
+     Colours are blurred weighted by alpha, so a blob keeps the hues of the
+     dabs it grew from. Done at low resolution, so it is quick. */
+  const isSoft = () => document.documentElement.classList.contains("is-soft");
+  const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  function boxBlur(ch, w, h, r) {
+    const tmp = new Float32Array(ch.length), k = 1 / (2 * r + 1);
+    for (let y = 0; y < h; y++) {
+      const o = y * w;
+      let acc = 0;
+      for (let x = -r; x <= r; x++) acc += ch[o + Math.min(w - 1, Math.max(0, x))];
+      for (let x = 0; x < w; x++) {
+        tmp[o + x] = acc * k;
+        acc += ch[o + Math.min(w - 1, x + r + 1)] - ch[o + Math.max(0, x - r)];
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let acc = 0;
+      for (let y = -r; y <= r; y++) acc += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+      for (let y = 0; y < h; y++) {
+        ch[y * w + x] = acc * k;
+        acc += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+      }
+    }
+  }
+  /** src: a canvas in device pixels. cell: CSS px per low-res pixel. lo/hi: alpha cut (null = keep). */
+  function goo(src, dpr, cell, rad, lo, hi) {
+    const f = cell * dpr;
+    const w = Math.max(2, Math.round(src.width / f)), h = Math.max(2, Math.round(src.height / f));
+    let from = src;
+    if (f > 3) {                                                     // two steps average better than one jump
+      const mid = document.createElement("canvas");
+      mid.width = w * 2; mid.height = h * 2;
+      const mx = mid.getContext("2d"); mx.imageSmoothingQuality = "high"; mx.drawImage(src, 0, 0, mid.width, mid.height);
+      from = mid;
+    }
+    const sm = document.createElement("canvas"); sm.width = w; sm.height = h;
+    const sx = sm.getContext("2d", { willReadFrequently: true });
+    sx.imageSmoothingQuality = "high";
+    sx.drawImage(from, 0, 0, w, h);
+    const img = sx.getImageData(0, 0, w, h), d = img.data, n = w * h;
+    const R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n), A = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = d[i * 4 + 3] / 255;
+      A[i] = a; R[i] = d[i * 4] * a; G[i] = d[i * 4 + 1] * a; B[i] = d[i * 4 + 2] * a;
+    }
+    [R, G, B, A].forEach((ch) => { boxBlur(ch, w, h, rad); boxBlur(ch, w, h, rad); });
+    for (let i = 0; i < n; i++) {
+      const a = A[i];
+      if (a > 1e-4) { d[i * 4] = R[i] / a; d[i * 4 + 1] = G[i] / a; d[i * 4 + 2] = B[i] / a; }
+      d[i * 4 + 3] = 255 * (lo == null ? a : smooth(lo, hi, a));
+    }
+    sx.putImageData(img, 0, 0);
+    const out = document.createElement("canvas");
+    out.width = src.width; out.height = src.height;
+    const ox = out.getContext("2d"); ox.imageSmoothingQuality = "high";
+    ox.drawImage(sm, 0, 0, out.width, out.height);
+    return out;
+  }
+  /** a paper when softened: a solid dark disc with a pale rim; two themes split it */
+  function softPaper(x, q) {
+    const g = x.createRadialGradient(q.x, q.y, q.rad * 0.9, q.x, q.y, q.rad + 5);
+    g.addColorStop(0, "rgba(251,246,233,0.9)"); g.addColorStop(1, "rgba(251,246,233,0)");
+    x.globalAlpha = 1; x.fillStyle = g;
+    x.beginPath(); x.arc(q.x, q.y, q.rad + 5, 0, Math.PI * 2); x.fill();
+    const k = q.fams.length;
+    q.fams.forEach((f, i) => {
+      x.fillStyle = q.p.type === "article" ? f.deep[0] : f.main[2];
+      x.beginPath(); x.moveTo(q.x, q.y);
+      x.arc(q.x, q.y, q.rad * 0.92, q.rot + (i * 2 * Math.PI) / k, q.rot + ((i + 1) * 2 * Math.PI) / k);
+      x.closePath(); x.fill();
+    });
+    if (q.p.type === "preprint") { x.fillStyle = "rgba(251,246,233,0.9)"; x.beginPath(); x.arc(q.x, q.y, q.rad * 0.4, 0, Math.PI * 2); x.fill(); }
+  }
+  // small canvases (bands, trail, error glyph) keep a copy of their dots and swap
+  const snaps = new WeakMap();
+  /** after(ctx, soft): marks drawn on top of either version (the CV degrees) */
+  function settle(c, after, opts) {
+    const dots = document.createElement("canvas");
+    dots.width = c.width; dots.height = c.height;
+    dots.getContext("2d").drawImage(c, 0, 0);
+    snaps.set(c, { dots, soft: null, after, opts: opts || [2.5, 1, 0.32, 0.46] });
+    applySoft(c, isSoft());
+  }
+  function applySoft(c, animate) {
+    const rec = snaps.get(c);
+    if (!rec) return;
+    const on = isSoft();
+    const dpr = c.width / (c.clientWidth || c.width);
+    if (on && !rec.soft) rec.soft = goo(rec.dots, dpr, ...rec.opts);
+    const [a, b] = on ? [rec.dots, rec.soft] : [rec.soft || rec.dots, rec.dots];
+    const x = c.getContext("2d");
+    const paint = (t) => {
+      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
+      x.globalAlpha = 1 - t; x.drawImage(a, 0, 0);
+      x.globalAlpha = t; x.drawImage(b, 0, 0);
+      x.restore();
+      if (rec.after) { x.save(); x.setTransform(dpr, 0, 0, dpr, 0, 0); rec.after(x, on); x.restore(); x.globalAlpha = 1; }
+    };
+    if (!animate || REDUCED) return paint(1);
+    const t0 = performance.now();
+    const step = (now) => { const t = clamp01((now - t0) / 450); paint(ease(t)); if (t < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+
   /* ---------- a painting on a canvas ---------- */
   function Painting(canvas) {
     const mode = canvas.dataset.painting === "strip" ? "strip" : "full";
@@ -366,7 +473,11 @@
     const overlay = host.querySelector("[data-overlay]") || host.appendChild(Object.assign(document.createElement("div"), { className: "painting__overlay" }));
     const linesBox = mode === "strip" ? host.closest("figure")?.querySelector("[data-painting-lines]") : null;
     let W = 0, H = 0, dpr = 1, ctx, comp, layers, final, maskC, maskX, tmpC, tmpX, queue, raf = 0;
-    let filter = null, veil = 0;
+    let filter = null, veil = 0, softFinal = null, sctx;
+    const softEl = document.createElement("canvas");
+    softEl.className = "painting__canvas painting__soft";
+    softEl.setAttribute("aria-hidden", "true");
+    canvas.after(softEl);
 
     const off = () => {
       const c = document.createElement("canvas");
@@ -380,6 +491,9 @@
       W = host.clientWidth; H = host.clientHeight;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      softEl.width = canvas.width; softEl.height = canvas.height;
+      sctx = softEl.getContext("2d"); sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      softFinal = null; softEl.classList.remove("is-ready");
       const label = mode === "full" ? document.querySelector(".label") : null;
       comp = compose(W, H, mode, label && W >= 700 ? label.offsetWidth : 0);
       layers = [off(), off(), off()];                      // ground, islands, papers
@@ -422,9 +536,25 @@
       let fx; [final, fx] = off();
       fx.save(); fx.setTransform(1, 0, 0, 1, 0, 0); layers.forEach(([c]) => fx.drawImage(c, 0, 0)); fx.restore();
       layers.forEach(([, x]) => (x.globalAlpha = 1));
+      if (isSoft()) buildSoft();
       draw();
       host.classList.add("is-ready");
     }
+    function buildSoft() {
+      // ground into broad zones, islands and bridges into blobs, papers into solid marks
+      const parts = [goo(layers[0][0], dpr, 8, 2, null), goo(layers[1][0], dpr, 3, 2, 0.06, 0.18)];
+      let fx; [softFinal, fx] = off();
+      fx.save(); fx.setTransform(1, 0, 0, 1, 0, 0);
+      fx.fillStyle = LINEN; fx.fillRect(0, 0, softFinal.width, softFinal.height);
+      parts.forEach((c) => fx.drawImage(c, 0, 0));
+      fx.restore();
+      comp.papers.forEach((q) => softPaper(fx, q));
+      requestAnimationFrame(() => softEl.classList.add("is-ready"));
+    }
+    document.addEventListener("soften:change", () => {
+      if (isSoft() && final && !softFinal) buildSoft();
+      draw();
+    });
 
     /* the filter: a linen veil over everything except the chosen theme */
     function drawMask(only) {
@@ -446,9 +576,8 @@
     }
     function draw() {
       if (!final) return;
-      ctx.globalAlpha = 1;
-      ctx.drawImage(final, 0, 0, W, H);
-      if (veil > 0 && filter) {
+      const veiled = veil > 0 && filter;
+      if (veiled) {
         drawMask(filter);
         tmpX.save(); tmpX.setTransform(1, 0, 0, 1, 0, 0);
         tmpX.globalCompositeOperation = "copy";
@@ -456,8 +585,13 @@
         tmpX.globalCompositeOperation = "destination-out";
         tmpX.drawImage(maskC, 0, 0);
         tmpX.restore();
-        ctx.drawImage(tmpC, 0, 0, W, H);
       }
+      [[ctx, final], [sctx, softFinal]].forEach(([x, img]) => {
+        if (!img) return;
+        x.globalAlpha = 1;
+        x.drawImage(img, 0, 0, W, H);
+        if (veiled) x.drawImage(tmpC, 0, 0, W, H);
+      });
     }
     function setFilter(id) {
       const from = veil, to = id ? 1 : 0;
@@ -630,6 +764,7 @@
       }
     });
     ctx.globalAlpha = 1;
+    settle(c);
   }
 
   function paintTrail(list) {
@@ -658,9 +793,12 @@
         dab(ctx, { x: A.x + len * t, y, rx: 1.35 + roll * 0.95, ry: 0.9 + roll * 0.55, rot, col: roll < 0.15 ? fam.light[0] : fam.main[Math.floor(roll * fam.main.length)], a: 0.95 });
       }
     }
-    // degrees as clear marks on top of the trail
-    stops.forEach((s) => paperDabs({ x: s.x, y: s.y, rad: 9, rot: 0, fams: [s.fam], p: { type: s.next ? "preprint" : "article" } }).forEach((d) => dab(ctx, d)));
     ctx.globalAlpha = 1;
+    // degrees as clear marks on top of the trail: brushwork, or solid discs when softened
+    settle(c, (x, soft) => stops.forEach((s) => {
+      const q = { x: s.x, y: s.y, rad: 9, rot: 0, fams: [s.fam], p: { type: s.next ? "preprint" : "article" } };
+      if (soft) softPaper(x, q); else paperDabs(q).forEach((d) => dab(x, d));
+    }));
   }
 
   /* ---------- a word painted in dots (the 404 page) ---------- */
@@ -716,7 +854,8 @@
     queue.sort((a, b) => a.t - b.t);
     const layers = [0, 1].map(() => { const o = document.createElement("canvas"); o.width = c.width; o.height = c.height; const x = o.getContext("2d"); x.setTransform(c.width / W, 0, 0, c.height / H, 0, 0); return [o, x]; });
     const show = () => { ctx.clearRect(0, 0, W, H); ctx.globalAlpha = 1; layers.forEach(([o]) => ctx.drawImage(o, 0, 0, W, H)); };
-    if (REDUCED) { queue.forEach((e) => dab(layers[e.L][1], e.d)); show(); return; }
+    const glyphGoo = [3, 2, 0.14, 0.3];                            // digits are sparser: merge harder
+    if (REDUCED) { queue.forEach((e) => dab(layers[e.L][1], e.d)); show(); settle(c, null, glyphGoo); return; }
     let i = 0;
     const t0 = performance.now();
     const frame = (now) => {
@@ -724,6 +863,7 @@
       while (i < queue.length && queue[i].t <= k) { const e = queue[i++]; dab(layers[e.L][1], e.d); }
       show();
       if (i < queue.length) requestAnimationFrame(frame);
+      else settle(c, null, glyphGoo);
     };
     requestAnimationFrame(frame);
   }
@@ -737,6 +877,7 @@
       root.classList.toggle("is-soft", on);
       btn.setAttribute("aria-pressed", String(on));
       try { localStorage.setItem("soften", on ? "1" : "0"); } catch (e) { /* private mode */ }
+      document.dispatchEvent(new CustomEvent("soften:change", { detail: { on } }));
     };
     btn.setAttribute("aria-pressed", String(root.classList.contains("is-soft")));
     btn.addEventListener("click", (e) => { e.stopPropagation(); set(!root.classList.contains("is-soft")); });
@@ -752,6 +893,7 @@
     paintSmall();
     const glyphs = [...document.querySelectorAll("canvas[data-glyph]")];
     glyphs.forEach(paintGlyph);
+    document.addEventListener("soften:change", () => [...bands, ...trails.map((l) => l.querySelector("canvas.trail")), ...glyphs].forEach((c) => c && applySoft(c, true)));
     let lastW = window.innerWidth, rt;
     window.addEventListener("resize", () => {
       clearTimeout(rt);

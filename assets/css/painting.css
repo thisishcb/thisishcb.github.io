@@ -105,8 +105,9 @@ body.painting-page {
 }
 
 /* ---------- "Soften dots": a liquid-glass switch in the corner ---------- */
-.painting__canvas, canvas.band, canvas.trail, canvas.glyph { transition: filter 0.45s ease; }
-.is-soft .painting__canvas, .is-soft canvas.band, .is-soft canvas.trail, .is-soft canvas.glyph { filter: blur(1.6px) saturate(1.06); }
+/* the softened painting is a second canvas laid over the dots, faded in */
+.painting__soft { opacity: 0; transition: opacity 0.5s ease; pointer-events: none; }
+.is-soft .painting__soft.is-ready { opacity: 1; }
 
 .soften {
   position: fixed; right: 18px; bottom: 18px; z-index: 20;
@@ -142,7 +143,7 @@ body.painting-page {
   .soften { background: rgba(244, 239, 228, 0.97); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .painting__canvas, canvas.band, canvas.trail, canvas.glyph, .soften__knob, .soften__track { transition: none; }
+  .painting__soft, .soften__knob, .soften__track { transition: none; }
 }
 @media (max-width: 600px) {
   .soften { right: 12px; bottom: 12px; font-size: 0.86rem; padding: 6px 12px 6px 8px; }
