@@ -99,6 +99,7 @@
       light: [hsl(h - 10, s * 0.7, l + 22), hsl(h + 12, s * 0.75, l + 18)],
       deep: [hsl(h - 6, Math.min(100, s * 0.95), l - 21), hsl(h + 8, Math.min(100, s * 0.85), l - 31)],
       comp: [hsl(h + 180, s * 0.7, 58), hsl(h + 165, s * 0.6, 64)],
+      white: hsl(h, s * 0.45, 93),                                   // for the light marks in soften mode
     });
   }
   // the pale ground, warm to cool so the noise makes broad zones of sun and shade
@@ -454,52 +455,58 @@
     x.closePath();
   }
   // bristle streaks along the stroke, so the mark reads as paint, not a solid pill
-  function bristles(x, R, seed, col) {
+  function bristles(x, R, seed, col, accent = "rgba(20,18,16,1)") {
     const r = rng(seed + 7);
     x.save(); x.clip();
     for (let i = 0; i < 7; i++) {
       const y = (r() - 0.5) * R * 1.5, len = R * (0.9 + r() * 0.9), off = (r() - 0.6) * R * 0.6;
       x.globalAlpha = 0.16 + r() * 0.2;
-      x.fillStyle = i % 3 === 2 ? "rgba(20,18,16,1)" : col;
+      x.fillStyle = i % 3 === 2 ? accent : col;
       x.beginPath(); x.ellipse(off, y, len, R * (0.05 + r() * 0.06), 0, 0, Math.PI * 2); x.fill();
     }
     x.restore();
   }
-  function softPaper(x, q, alpha = 1) {
+  /** light = the reversed mark used in soften mode: a white brushstroke laid
+      over the watercolour, edged and streaked in the theme colour */
+  function softPaper(x, q, alpha = 1, light = false) {
     const ang = q.ang ?? strokeAngle(q.x, q.y);
     const seed = Math.round(q.x * 13 + q.y * 7) + 11;
+    const art = q.p.type === "article";
+    const f0 = q.fams[0];
+    // paint colours: dark marks normally; warm white (articles) or a pale tint when light
+    const paint = (f) => light ? (art ? HIGHLIGHT : f.white) : art ? f.deep[0] : f.main[2];
+    const pale = "rgb(251,246,233)";
     x.save();
     x.translate(q.x, q.y); x.rotate(ang); x.scale(MARK_LONG, MARK_SHORT);
-    // pale rim: the same dab a little larger, in two soft steps
-    const pale = "rgb(251,246,233)";
-    x.fillStyle = pale;
-    x.globalAlpha = alpha * 0.45; dabPath(x, q.rad + MARK_HALO / MARK_SHORT, seed); x.fill();
-    x.globalAlpha = alpha * 0.8; dabPath(x, q.rad + (MARK_HALO * 0.45) / MARK_SHORT, seed); x.fill();
+    // rim: the same dab a little larger, in two soft steps (pale normally, the theme's deep colour when light)
+    x.fillStyle = light ? f0.deep[0] : pale;
+    x.globalAlpha = alpha * (light ? 0.1 : 0.45); dabPath(x, q.rad + MARK_HALO / MARK_SHORT, seed); x.fill();
+    x.globalAlpha = alpha * (light ? 0.22 : 0.8); dabPath(x, q.rad + (MARK_HALO * 0.45) / MARK_SHORT, seed); x.fill();
     x.globalAlpha = alpha;
     // the paint; two themes split it across the stroke
     dabPath(x, q.rad * 0.92, seed);
     const k = q.fams.length;
-    if (k === 1) {
-      x.fillStyle = q.p.type === "article" ? q.fams[0].deep[0] : q.fams[0].main[2]; x.fill();
-      bristles(x, q.rad * 0.92, seed, q.fams[0].light[0]);
-      x.globalAlpha = alpha;
-    }
+    if (k === 1) { x.fillStyle = paint(f0); x.fill(); }
     else {
       x.save(); x.clip();
       q.fams.forEach((f, i) => {
-        x.fillStyle = q.p.type === "article" ? f.deep[0] : f.main[2];
+        x.fillStyle = paint(f);
         x.beginPath(); x.moveTo(0, 0);
         x.arc(0, 0, q.rad * 2, Math.PI / 2 + (i * 2 * Math.PI) / k, Math.PI / 2 + ((i + 1) * 2 * Math.PI) / k);
         x.closePath(); x.fill();
       });
       x.restore();
       dabPath(x, q.rad * 0.92, seed);
-      bristles(x, q.rad * 0.92, seed, q.fams[0].light[0]);
-      x.globalAlpha = alpha;
     }
-    // preprints: a pale dry-brush streak along the stroke
-    if (q.p.type === "preprint") { x.globalAlpha = alpha * 0.9; x.fillStyle = pale; x.beginPath(); x.ellipse(q.rad * 0.08, 0, q.rad * 0.6, q.rad * 0.17, 0, 0, Math.PI * 2); x.fill(); }
+    if (light) bristles(x, q.rad * 0.92, seed, f0.light[0], f0.main[2]);
+    else bristles(x, q.rad * 0.92, seed, f0.light[0]);
+    // preprints: a dry-brush streak along the stroke (pale on dark, colour on white)
+    if (q.p.type === "preprint") {
+      x.globalAlpha = alpha * (light ? 0.55 : 0.9); x.fillStyle = light ? f0.main[2] : pale;
+      x.beginPath(); x.ellipse(q.rad * 0.08, 0, q.rad * 0.6, q.rad * 0.17, 0, 0, Math.PI * 2); x.fill();
+    }
     x.restore();
+    x.globalAlpha = 1;
   }
   // small canvases (bands, trail, error glyph) keep a copy of their dots and swap
   const snaps = new WeakMap();
@@ -631,7 +638,7 @@
       fx.fillStyle = LINEN; fx.fillRect(0, 0, softFinal.width, softFinal.height);
       parts.forEach((c) => fx.drawImage(c, 0, 0));
       fx.restore();
-      comp.papers.forEach((q) => softPaper(fx, q));
+      comp.papers.forEach((q) => softPaper(fx, q, 1, true));     // reversed: white brushstrokes
       requestAnimationFrame(() => softEl.classList.add("is-ready"));
     }
     document.addEventListener("soften:change", () => {
@@ -896,7 +903,7 @@
     // degrees as clear marks on top of the trail: brushwork, or solid discs when softened
     settle(c, (x, soft) => stops.forEach((s) => {
       const q = { x: s.x, y: s.y, rad: 9, rot: 0, ang: -Math.PI / 4, fams: [s.fam], p: { type: s.next ? "preprint" : "article" } };
-      if (soft || PAPER_MARK === "disc") softPaper(x, q); else paperDabs(q).forEach((d) => dab(x, d));
+      if (soft) softPaper(x, q, 1, true); else if (PAPER_MARK === "disc") softPaper(x, q); else paperDabs(q).forEach((d) => dab(x, d));
     }));
   }
 

@@ -230,6 +230,12 @@ In `buildSoft()`: `goo(layer, dpr, cell, blur, lo, hi)`.
   smoother colour zones.
 - Small canvases (bands, CV trail): `[2.5, 1, 0.32, 0.46]` in `settle`;
   404 numbers: `glyphGoo = [3, 2, 0.14, 0.3]`.
+- Paper marks in soften mode are reversed: white brushstrokes edged and
+  streaked in the theme colour (`softPaper(..., light = true)`). Articles are
+  warm white (`HIGHLIGHT`), other types a pale tint (`white:` in `family()`).
+  The faint coloured edge is the `light ? 0.1` / `light ? 0.22` alphas in
+  `softPaper`. For dark marks in soften mode too, change
+  `softPaper(fx, q, 1, true)` in `buildSoft` to `softPaper(fx, q)`.
 - To remove the switch: delete the two `{% include soften... %}` lines from
   `_layouts/default.html` and `_layouts/canvas.html`.
 
