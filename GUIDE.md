@@ -5,8 +5,9 @@ published: it is in `exclude:` in `_config.yml`. Step-by-step numbers for
 sizes, colours and soften settings are in `NOTEBOOK.md`.
 
 The site is Jekyll on GitHub Pages: push to `main` on
-`thisishcb/thisishcb.github.io` and GitHub Pages rebuilds it. I work on the
-`seurat-style` branch and publish with `git push origin seurat-style:main`.
+`thisishcb/thisishcb.github.io` and GitHub Pages rebuilds it. I work on `main`
+(the Seurat design) and publish with a plain `git push`. `seurat-style` is a
+snapshot of that design from Dec 2026.
 
 ## Style branches
 

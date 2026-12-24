@@ -1,6 +1,6 @@
 # Site notebook
 
-My own notes on changing this site (branch `seurat-style`). Not published:
+My own notes on changing this site (work on `main`; `git push` publishes). Not published:
 it is in `exclude:` in `_config.yml`. How the site is put together (style
 branches, where files live, blogging, PubMed check, local preview) is in
 `GUIDE.md`.
@@ -378,12 +378,11 @@ script; the dark brushstroke is the `stroke(33, 23, ...)` lines.
 
 | Branch | Style |
 |---|---|
-| `main` | the live site |
+| `main` | the live site (the Seurat design); work here |
 | `mondrian-style` | colour blocks + metro map |
 | `organic-style` | dark fluorescence (shelved) |
-| `seurat-style` | this pointillist painting |
+| `seurat-style` | snapshot of this design, Dec 2026 |
 
 Content files (`_data/`, `_posts/`) are the same on every branch, so a paper
 added here can be copied over with
-`git checkout seurat-style -- _data/publications.yml` from another branch.
-To go live with this one: merge `seurat-style` into `main` and push.
+`git checkout main -- _data/publications.yml` from another branch.
