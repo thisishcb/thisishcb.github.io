@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#EFEBE1">
+  {% include soften-early.html %}
   {% seo %}
   <link rel="icon" href="{{ '/assets/favicon.svg' | relative_url }}" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,6 +15,7 @@
 </head>
 <body class="painting-page">
   {{ content }}
+  {% include soften.html %}
   <script type="application/json" id="research-data">{"lines": {{ site.data.lines | jsonify }}, "palette": {{ site.data.palette | jsonify }}, "pubs": {{ site.data.publications | jsonify }}}</script>
   <script src="{{ '/assets/js/painting.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 </body>

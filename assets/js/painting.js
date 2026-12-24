@@ -728,8 +728,23 @@
     requestAnimationFrame(frame);
   }
 
+  /* ---------- the "Soften dots" switch ---------- */
+  function soften() {
+    const btn = document.querySelector("[data-soften]");
+    if (!btn) return;
+    const root = document.documentElement;
+    const set = (on) => {
+      root.classList.toggle("is-soft", on);
+      btn.setAttribute("aria-pressed", String(on));
+      try { localStorage.setItem("soften", on ? "1" : "0"); } catch (e) { /* private mode */ }
+    };
+    btn.setAttribute("aria-pressed", String(root.classList.contains("is-soft")));
+    btn.addEventListener("click", (e) => { e.stopPropagation(); set(!root.classList.contains("is-soft")); });
+  }
+
   /* ---------- start ---------- */
   const go = () => {
+    soften();
     document.querySelectorAll("[data-painting]").forEach((c) => Painting(c));
     const bands = [...document.querySelectorAll("canvas[data-dabs]")];
     const trails = [...document.querySelectorAll("[data-trail]")];

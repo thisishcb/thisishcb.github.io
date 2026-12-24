@@ -103,3 +103,47 @@ body.painting-page {
 @media (max-width: 600px) {
   .label { padding: 3.6em 1.8em 1.6em 1.4em; font-size: 14.5px; }
 }
+
+/* ---------- "Soften dots": a liquid-glass switch in the corner ---------- */
+.painting__canvas, canvas.band, canvas.trail, canvas.glyph { transition: filter 0.45s ease; }
+.is-soft .painting__canvas, .is-soft canvas.band, .is-soft canvas.trail, .is-soft canvas.glyph { filter: blur(1.6px) saturate(1.06); }
+
+.soften {
+  position: fixed; right: 18px; bottom: 18px; z-index: 20;
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 7px 14px 7px 9px;
+  font-family: var(--serif); font-size: 0.92rem; color: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.16));
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -1px 0 rgba(42, 39, 34, 0.06), 0 8px 24px -8px rgba(42, 39, 34, 0.28);
+  cursor: pointer;
+}
+.soften:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.24)); }
+.soften:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.soften__track {
+  position: relative; width: 30px; height: 18px; border-radius: 999px;
+  background: rgba(42, 39, 34, 0.16);
+  box-shadow: inset 0 1px 2px rgba(42, 39, 34, 0.18);
+  transition: background 0.3s ease;
+}
+.soften__knob {
+  position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(42, 39, 34, 0.3);
+  transition: transform 0.3s ease;
+}
+.soften[aria-pressed="true"] .soften__track { background: rgba(42, 39, 34, 0.7); }
+.soften[aria-pressed="true"] .soften__knob { transform: translateX(12px); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .soften { background: rgba(244, 239, 228, 0.94); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .soften { background: rgba(244, 239, 228, 0.97); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .painting__canvas, canvas.band, canvas.trail, canvas.glyph, .soften__knob, .soften__track { transition: none; }
+}
+@media (max-width: 600px) {
+  .soften { right: 12px; bottom: 12px; font-size: 0.86rem; padding: 6px 12px 6px 8px; }
+}
