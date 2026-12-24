@@ -663,6 +663,71 @@
     ctx.globalAlpha = 1;
   }
 
+  /* ---------- a word painted in dots (the 404 page) ---------- */
+  function paintGlyph(c) {
+    const text = c.dataset.glyph || "404";
+    const W = c.clientWidth, H = c.clientHeight;
+    if (!W || !H) return;
+    const ctx = hiDPI(c, W, H);
+    // draw the text once, off screen, and read back where its ink is
+    const m = document.createElement("canvas");
+    m.width = Math.ceil(W); m.height = Math.ceil(H);
+    const mx = m.getContext("2d");
+    let size = H * 0.98;
+    const font = (px) => `600 ${px}px Newsreader, Georgia, serif`;
+    mx.font = font(size);
+    const fit = (W * 0.9) / mx.measureText(text).width;
+    if (fit < 1) { size *= fit; mx.font = font(size); }
+    const total = mx.measureText(text).width;
+    let x0 = (W - total) / 2;
+    const chars = [...text].map((ch, i) => {
+      const w = mx.measureText(ch).width, box = { x0, x1: x0 + w, i };
+      x0 += w; return box;
+    });
+    mx.textBaseline = "alphabetic";
+    mx.fillStyle = "#000";
+    mx.fillText(text, (W - total) / 2, H / 2 + size * 0.34);
+    const ink = mx.getImageData(0, 0, m.width, m.height).data;
+    const inkAt = (x, y) => {
+      const xi = Math.round(x), yi = Math.round(y);
+      return xi < 0 || yi < 0 || xi >= m.width || yi >= m.height ? 0 : ink[(yi * m.width + xi) * 4 + 3] / 255;
+    };
+    const famAt = (x) => {
+      const ch = chars.find((b) => x >= b.x0 && x < b.x1) || chars[x < W / 2 ? 0 : chars.length - 1];
+      return family(palette[ch.i % palette.length]);
+    };
+    const r = rng(404);
+    // a soft oval of ground, fading out at the edges
+    const keep = (x, y) => {
+      const dx = (x - W / 2) / (W / 2), dy = (y - H / 2) / (H / 2);
+      return clamp01((1 - Math.hypot(dx, dy * 0.9)) * 2.4);
+    };
+    const queue = [];
+    groundDabs(W, H, r, 3.5, keep).forEach((d) => { if (inkAt(d.x, d.y) < 0.5) queue.push({ d, L: 0, t: r() * 0.75 }); });
+    // the digits: dense dabs in each digit's colour family, flecked with the complement
+    const n = Math.round((W * H) / 7);
+    for (let i = 0; i < n; i++) {
+      const x = r() * W, y = r() * H, a = inkAt(x, y), roll = r(), pick = r(), big = r();
+      if (a < 0.35 || r() > a) continue;
+      const f = famAt(x);
+      const col = roll < 0.07 ? f.comp[0] : roll < 0.18 ? f.light[Math.floor(pick * 2)] : roll < 0.3 ? f.deep[0] : f.main[Math.floor(pick * f.main.length)];
+      queue.push({ d: { x, y, rx: 1.4 + big * 1.0, ry: 0.95 + big * 0.55, rot: strokeAngle(x, y), col, a: 0.95 }, L: 1, t: 0.1 + r() * 0.85 });
+    }
+    queue.sort((a, b) => a.t - b.t);
+    const layers = [0, 1].map(() => { const o = document.createElement("canvas"); o.width = c.width; o.height = c.height; const x = o.getContext("2d"); x.setTransform(c.width / W, 0, 0, c.height / H, 0, 0); return [o, x]; });
+    const show = () => { ctx.clearRect(0, 0, W, H); ctx.globalAlpha = 1; layers.forEach(([o]) => ctx.drawImage(o, 0, 0, W, H)); };
+    if (REDUCED) { queue.forEach((e) => dab(layers[e.L][1], e.d)); show(); return; }
+    let i = 0;
+    const t0 = performance.now();
+    const frame = (now) => {
+      const k = clamp01((now - t0) / 1800);
+      while (i < queue.length && queue[i].t <= k) { const e = queue[i++]; dab(layers[e.L][1], e.d); }
+      show();
+      if (i < queue.length) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+
   /* ---------- start ---------- */
   const go = () => {
     document.querySelectorAll("[data-painting]").forEach((c) => Painting(c));
@@ -670,10 +735,12 @@
     const trails = [...document.querySelectorAll("[data-trail]")];
     const paintSmall = () => { bands.forEach(paintBand); trails.forEach(paintTrail); };
     paintSmall();
+    const glyphs = [...document.querySelectorAll("canvas[data-glyph]")];
+    glyphs.forEach(paintGlyph);
     let lastW = window.innerWidth, rt;
     window.addEventListener("resize", () => {
       clearTimeout(rt);
-      rt = setTimeout(() => { if (Math.abs(window.innerWidth - lastW) > 1) { lastW = window.innerWidth; paintSmall(); } }, 150);
+      rt = setTimeout(() => { if (Math.abs(window.innerWidth - lastW) > 1) { lastW = window.innerWidth; paintSmall(); glyphs.forEach(paintGlyph); } }, 150);
     });
   };
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(go);

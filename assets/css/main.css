@@ -200,7 +200,8 @@ main { display: block; }
 .highlight .nt, .highlight .na { color: #B5532E; }
 
 /* ---------- 404 ---------- */
-.notfound { padding: clamp(80px, 14vw, 180px) 0 40px; }
+.notfound { padding: clamp(40px, 7vw, 90px) 0 40px; }
+.glyph { display: block; width: 100%; height: clamp(200px, 30vw, 380px); margin-bottom: 36px; }
 .notfound h1 { font-size: clamp(2.4rem, 6vw, 4rem); max-width: 16ch; }
 
 /* ---------- footer ---------- */
