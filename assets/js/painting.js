@@ -822,7 +822,7 @@
     ctx.globalAlpha = 1;
     // degrees as clear marks on top of the trail: brushwork, or solid discs when softened
     settle(c, (x, soft) => stops.forEach((s) => {
-      const q = { x: s.x, y: s.y, rad: 9, rot: 0, ang: 0, fams: [s.fam], p: { type: s.next ? "preprint" : "article" } };
+      const q = { x: s.x, y: s.y, rad: 9, rot: 0, ang: -Math.PI / 4, fams: [s.fam], p: { type: s.next ? "preprint" : "article" } };
       if (soft || PAPER_MARK === "disc") softPaper(x, q); else paperDabs(q).forEach((d) => dab(x, d));
     }));
   }
