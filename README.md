@@ -152,3 +152,11 @@ scripts/serve.sh              # http://localhost:4000, rebuilds and reloads the 
 Missing pages show the painted 404, like the live site. The built site goes to a
 temp folder rather than `_site/`, so OneDrive doesn't sync it. To remove the env:
 `rm -rf ~/.conda/envs/jekyll`.
+
+## Acknowledgements
+
+This site was designed and built with the help of
+[Claude](https://www.anthropic.com/claude) (Anthropic), using Claude Code. Much
+of the code (the painting engine in `assets/js/painting.js`, the layouts and
+the styles) was written with it under my direction. The content (research,
+CV, writing) is my own.
