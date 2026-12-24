@@ -228,41 +228,59 @@ original wide glow.
 
 ### Soften dots (the glass switch, bottom right)
 
-Soften mode is a watercolour pass, `watercolor(layer, dpr, { ...options })`.
-Defaults are in `const WC = {...}`; each call can override them.
+Soften mode is a clean, stylised watercolour (not realistic paint on paper):
+smooth pastel background, islands as soft washes with gently uneven edges.
+It's made by `watercolor(layer, dpr, { ...options })`. Defaults are in
+`const WC = {...}`; each call can override them.
 
 | Option | Default | Does |
 |---|---|---|
 | `cell`, `rad` | per call | how coarse / how blurred the wash is (bigger = smoother, broader) |
 | `lo`, `hi` | per call | where the wash's edge falls; lower = fatter, more merged shapes. `lo: null` = no edge (the background) |
-| `wobble` | `0.45` | how ragged the edges are; `0` = smooth |
+| `wobble` | `0.25` | how ragged the edges are; `0` = smooth |
 | `rim` | `0.24` | darker pigment pooled just inside each edge; `0` = none |
-| `bleed` | `0.5` | faint colour feathering past the edge into the paper; `0` = none |
-| `blotch` | `0.1` | uneven pigment density across a wash |
-| `grain` | `0.2` | specks of paper showing through (granulation) |
-| `body` | `0.9` | wash opacity; lower = more transparent |
-| `lift` | `0` | thins colour toward white paper (background uses `0.22`) |
-| `fade` | `0` | ragged fade to nothing at the canvas edges (research strip, bands) |
+| `bleed` | `0.3` | faint colour feathering past the edge; `0` = none |
+| `blotch` | `0.02` | uneven pigment density across a wash |
+| `grain` | `0` | specks of paper showing through (realistic; off) |
+| `body` | `0.8` | wash opacity; lower = more transparent |
+| `lift` | `0` | thins colour toward white paper |
+| `fade` | `0` | uneven fade to nothing at the canvas edges (research strip, bands) |
+| `colorRad` | off | blends colour wider than the shape, so a wash is one steady colour |
 
-Where it's called:
+Where it's called (all in `assets/js/painting.js`):
 
-- Home + research islands, in `buildSoft()`:
-  `{ cell: 3, rad: 2, lo: 0.06, hi: 0.18, seed: 5 }`
-- Background wash, in `buildSoft()`:
-  `{ cell: 8, rad: 2, lo: null, blotch: 0.035, grain: 0.05, lift: 0.22, ... }`;
-  on the research strip it also gets `fade: 3.5` so it melts into the page.
-- Paper texture over the wash: `paperTile()` (bump strength `10 * bump`),
-  drawn at `fx.globalAlpha = 0.7` in `buildSoft()`.
-- Bands, CV trail: `[3, 2, 0.1, 0.26]` (cell, rad, lo, hi) in `settle`,
-  with `bleed: 0.45, rim: 0.18, fade: 3` in `applySoft`.
-- 404 numbers: `glyphGoo = [3, 2, 0.14, 0.3]`.
+- Islands, in `buildSoft()`: `{ cell: 3, rad: 2, lo: 0.06, hi: 0.18, rim: 0.1,
+  bleed: 0.1, wobble: 0.14, ... }`. These override `WC` for cleaner edges.
+- Home page only: `HOME_COLOR_BLEND = 7` makes each island one steady colour
+  (higher = more even, `0` = off); the research strip keeps some variation.
+- Background, in `buildSoft()`: smooth, no edge, no blotches
+  (`lo: null, blotch: 0, grain: 0`); the research strip also gets `fade: 3.5`
+  so it melts into the page instead of ending in a rectangle.
+- Paper texture: `PAPER_TEXTURE = 0` in `buildSoft()` (off; `0.7` = realistic grain).
+- Bands and CV trail keep the background dots and the coloured stroke on
+  separate layers. Softened, the dots become a pale wash stroke
+  (`SOFT_GROUND = 0.95` = its strength) and the colour a clean stroke.
+  Blend settings: bands `[3, 3, 0.05, 0.2]` in `paintBand`, CV trail
+  `[3, 2, 0.04, 0.16]` in `paintTrail` (cell, rad, lo, hi; lower the last two if
+  a stroke breaks into pieces or stops short).
+- Bands have 12px of empty room above and below so the softened colour can
+  fade out (`.band` / `.band--footer` in `main.css`, `BH` in `paintBand`).
+- Error page numbers: like the bands, the digits and the oval of dots behind
+  them are separate layers. Softened, the oval is a pale wash and each digit a
+  clean wash of one steady colour: `glyphGoo = [3, 2, 0.14, 0.3, 6]` in
+  `paintGlyph` (cell, rad, lo, hi, colour blend; `0` as the last value lets the
+  colour vary inside each digit).
 - The old plain-blob version, `goo(...)`, is still in the file if wanted.
-- Paper marks in soften mode are reversed: white brushstrokes edged and
-  streaked in the theme colour (`softPaper(..., light = true)`). Articles are
-  warm white (`HIGHLIGHT`), other types a pale tint (`white:` in `family()`).
-  The faint coloured edge is the `light ? 0.1` / `light ? 0.22` alphas in
-  `softPaper`. For dark marks in soften mode too, change
-  `softPaper(fx, q, 1, true)` in `buildSoft` to `softPaper(fx, q)`.
+- Paper marks in soften mode are **salt blooms**: a pale, feathery spot where
+  salt soaked up the colour, with a faint darker ring, fine crystal streaks and
+  a few loose grains. Size follows citations; articles lift the most colour,
+  abstracts/posters a little less, preprints keep some colour at the centre.
+  - `SOFT_MARK = "salt"`; set it to `"stroke"` for white brushstrokes instead
+    (warm white for articles, edged and streaked in the theme colour).
+  - `SALT_SIZE = 1.7`: bloom radius compared with the mark's size.
+  - In `saltMark()`: the layered `[[1.16, 0.1], ...]` list is how soft the edge
+    is; `k = 13 + ...` is how many lobes; `grains = 1 + ...` the loose grains.
+  - CV trail blooms are smaller (`rad: 6` in `paintTrail`) to fit the thin trail.
 - To remove the switch: delete the two `{% include soften... %}` lines from
   `_layouts/default.html` and `_layouts/canvas.html`.
 

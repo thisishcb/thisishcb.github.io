@@ -402,8 +402,11 @@
      - blotches: pigment density drifts across a wash
      - granulation: specks where the paper shows through
      - transparency: a wash never quite covers the paper (body < 1)
-     o: { cell, rad, lo, hi, bleed, rim, blotch, wobble, grain, body, fade, seed } */
-  const WC = { bleed: 0.5, rim: 0.24, blotch: 0.1, wobble: 0.45, grain: 0.2, body: 0.9, lift: 0, fade: 0, seed: 7 };   // wobble: relative
+     - colorRad (optional): blend colour over a wider radius than the shape, so a
+       wash reads as one steady colour while keeping its outline
+     o: { cell, rad, lo, hi, bleed, rim, blotch, wobble, grain, body, lift, fade, colorRad, seed } */
+  const HOME_COLOR_BLEND = 7;                     // home page, soften mode: how evenly each island's colour is blended (0 = off)
+  const WC = { bleed: 0.3, rim: 0.24, blotch: 0.02, wobble: 0.25, grain: 0, body: 0.8, lift: 0, fade: 0, seed: 7 };   // wobble: relative; grain 0 = clean, not realistic
   function shrink(src, f) {
     const w = Math.max(2, Math.round(src.width / f)), h = Math.max(2, Math.round(src.height / f));
     let from = src;
@@ -470,7 +473,9 @@
     }
     const bleedOn = o.bleed > 0 && o.lo != null;
     const Rb = bleedOn ? R.slice() : null, Gb = bleedOn ? G.slice() : null, Bb = bleedOn ? B.slice() : null, Ab = bleedOn ? A.slice() : null;
+    const wide = o.colorRad ? [R.slice(), G.slice(), B.slice(), A.slice()] : null;
     [R, G, B, A].forEach((c) => { boxBlur(c, w, h, o.rad); boxBlur(c, w, h, o.rad); });
+    if (wide) wide.forEach((c) => { boxBlur(c, w, h, o.colorRad); boxBlur(c, w, h, o.colorRad); });
     if (bleedOn) [Rb, Gb, Bb, Ab].forEach((c) => { boxBlur(c, w, h, o.rad * 3); boxBlur(c, w, h, o.rad * 3); });
     const n1 = noise2(o.seed), n2 = noise2(o.seed + 1), c = o.cell;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -483,7 +488,9 @@
         core = smooth(o.lo, o.hi, aT);
         rimBand = core * (1 - smooth(o.hi, o.hi + 0.22, aT + 0.04 * N));
       }
-      let pr = R[i] / (a || 1) * core, pg = G[i] / (a || 1) * core, pb = B[i] / (a || 1) * core, al = core;
+      let pr, pg, pb, al = core;
+      if (wide && wide[3][i] > 1e-4) { const wa = wide[3][i]; pr = wide[0][i] / wa * core; pg = wide[1][i] / wa * core; pb = wide[2][i] / wa * core; }
+      else { pr = R[i] / (a || 1) * core; pg = G[i] / (a || 1) * core; pb = B[i] / (a || 1) * core; }
       if (bleedOn) {
         const ab = Ab[i];
         if (ab > 1e-4) {
@@ -500,7 +507,7 @@
         d[i * 4 + 2] = Math.min(255, (pb / al) * m * (1 - L) + hl[2] * L);
       }
       if (o.lo != null) al *= o.body;
-      if (o.fade) al *= smooth(0, 1, Math.min(x, y, w - 1 - x, h - 1 - y) / o.fade + 0.35 * N);
+      if (o.fade) al *= smooth(0, 1, (Math.min(x, y, w - 1 - x, h - 1 - y) / o.fade) * (1 + 0.35 * N));
       d[i * 4 + 3] = 255 * Math.min(1, al);
     }
     sx.putImageData(img, 0, 0);
@@ -632,14 +639,83 @@
     x.restore();
     x.globalAlpha = 1;
   }
+  /* ---------- papers in soften mode: a salt bloom ----------
+     Salt dropped on a wet wash soaks up pigment: a pale, starry bloom with a
+     slightly darker crisp edge where the pigment was pushed, fine crystal
+     streaks, and a few loose grains nearby. Sized like the marks (citations).
+     SOFT_MARK = "salt" for this, "stroke" for the white brushstrokes. */
+  const SOFT_MARK = "salt";
+  const SALT_SIZE = 1.7;                                        // bloom radius vs. the mark's radius
+  function softMark(x, q) { if (SOFT_MARK === "salt") saltMark(x, q); else softPaper(x, q, 1, true); }
+  function saltMark(x, q) {
+    const r = rng(Math.round(q.x * 13 + q.y * 7) + 29);
+    const f0 = q.fams[0], type = q.p.type;
+    const R = q.rad * SALT_SIZE * (type === "preprint" ? 0.85 : 1);
+    const k = 13 + Math.floor(r() * 7), ph = r() * Math.PI * 2;     // many small, soft lobes (feathery, not spiky)
+    const w = [r() * 6.3, r() * 6.3, r() * 6.3];
+    const radius = (t) => R * (0.82 + 0.14 * Math.pow(Math.max(0, Math.cos(k * t + ph)), 2)
+      + 0.06 * Math.sin(2 * t + w[0]) + 0.05 * Math.sin(3 * t + w[1]) + 0.04 * Math.sin(7 * t + w[2]));
+    const path = (s) => {
+      x.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const t = (i / 120) * Math.PI * 2, rr = radius(t) * s;
+        i ? x.lineTo(Math.cos(t) * rr, Math.sin(t) * rr) : x.moveTo(Math.cos(t) * rr, Math.sin(t) * rr);
+      }
+      x.closePath();
+    };
+    const pale = (a) => `rgba(251,246,233,${a})`;
+    const lift = type === "article" ? 1 : 0.8;                       // abstracts and posters lift a little less
+    x.save();
+    x.translate(q.x, q.y);
+    // pigment pushed outward: a faint, fuzzy darker ring at the bloom's edge
+    x.strokeStyle = f0.deep[0];
+    x.globalAlpha = 0.07; x.lineWidth = 3; path(1.12); x.stroke();
+    x.globalAlpha = 0.1; x.lineWidth = 1.2; path(1.06); x.stroke();
+    // pigment soaked up: a pale bloom built from soft layers, so the edge feathers out
+    [[1.16, 0.1], [1.07, 0.18], [1, 0.3], [0.86, 0.3], [0.6, type === "preprint" ? 0.05 : 0.25]].forEach(([sc, a]) => {
+      x.globalAlpha = a * lift; x.fillStyle = pale(1); path(sc); x.fill();
+    });
+    // fine crystal streaks
+    x.lineCap = "round";
+    for (let j = 0; j < k * 3; j++) {
+      const a = (j / (k * 3)) * Math.PI * 2 + (r() - 0.5) * 0.3, len = radius(a) * (0.4 + r() * 0.5), st = R * (0.1 + r() * 0.2);
+      x.globalAlpha = (0.22 + r() * 0.2) * lift; x.strokeStyle = pale(1); x.lineWidth = 0.4 + r() * 0.4;
+      x.beginPath(); x.moveTo(Math.cos(a) * st, Math.sin(a) * st); x.lineTo(Math.cos(a) * len, Math.sin(a) * len); x.stroke();
+    }
+    // one to three loose grains nearby
+    const grains = 1 + Math.floor(r() * 3);
+    for (let j = 0; j < grains; j++) {
+      const a = r() * Math.PI * 2, d = R * (1.2 + r() * 0.5), gr = 0.6 + r() * 0.8;
+      const gx = Math.cos(a) * d, gy = Math.sin(a) * d;
+      x.globalAlpha = 0.25 * lift; x.fillStyle = pale(1);
+      x.beginPath(); x.arc(gx, gy, gr * 1.8, 0, Math.PI * 2); x.fill();
+      x.globalAlpha = 0.55 * lift;
+      x.beginPath(); x.arc(gx, gy, gr, 0, Math.PI * 2); x.fill();
+    }
+    x.restore();
+    x.globalAlpha = 1;
+  }
   // small canvases (bands, trail, error glyph) keep a copy of their dots and swap
+  const SOFT_GROUND = 0.95;                      // strength of the pale haze behind bands and the CV trail when softened
+  /** a blank layer the size of canvas c, drawn in CSS px */
+  function layerFor(c, W, H) {
+    const o = document.createElement("canvas");
+    o.width = c.width; o.height = c.height;
+    const x = o.getContext("2d"); x.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
+    return [o, x];
+  }
+  function stack(ctx, layers) {
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+    layers.forEach((l) => ctx.drawImage(l, 0, 0));
+    ctx.restore();
+  }
   const snaps = new WeakMap();
   /** after(ctx, soft): marks drawn on top of either version (the CV degrees) */
-  function settle(c, after, opts) {
+  function settle(c, after, opts, layers) {
     const dots = document.createElement("canvas");
     dots.width = c.width; dots.height = c.height;
     dots.getContext("2d").drawImage(c, 0, 0);
-    snaps.set(c, { dots, soft: null, after, opts: opts || [3, 2, 0.1, 0.26] });
+    snaps.set(c, { dots, soft: null, after, opts: opts || [3, 2, 0.1, 0.26], layers });
     applySoft(c, isSoft());
   }
   function applySoft(c, animate) {
@@ -648,8 +724,20 @@
     const on = isSoft();
     const dpr = c.width / (c.clientWidth || c.width);
     if (on && !rec.soft) {
-      const [cell, rad, lo, hi] = rec.opts;
-      rec.soft = watercolor(rec.dots, dpr, { cell, rad, lo, hi, bleed: 0.45, rim: 0.18, fade: 3, seed: c.width % 97 });
+      const [cell, rad, lo, hi, colorRad = 0] = rec.opts, seed = c.width % 97;
+      if (rec.layers) {
+        // bands and the CV trail: the background dots become a faint, smooth haze that
+        // fades to nothing; the coloured stroke stays a clean, full-strength wash
+        const g = watercolor(rec.layers.ground, dpr, { cell: 4, rad: 2, lo: 0.12, hi: 0.32, rim: 0.05, bleed: 0, blotch: 0, wobble: 0.12, grain: 0, body: 1, fade: 3, seed });
+        const k = watercolor(rec.layers.color, dpr, { cell, rad, lo, hi, body: 1, rim: 0.14, bleed: 0.22, blotch: colorRad ? 0 : 0.02, grain: 0, fade: 2, colorRad, seed });
+        rec.soft = document.createElement("canvas");
+        rec.soft.width = c.width; rec.soft.height = c.height;
+        const sx = rec.soft.getContext("2d");
+        sx.globalAlpha = SOFT_GROUND; sx.drawImage(g, 0, 0);
+        sx.globalAlpha = 1; sx.drawImage(k, 0, 0);
+      } else {
+        rec.soft = watercolor(rec.dots, dpr, { cell, rad, lo, hi, bleed: 0.45, rim: 0.18, fade: 3, seed });
+      }
     }
     const [a, b] = on ? [rec.dots, rec.soft] : [rec.soft || rec.dots, rec.dots];
     const x = c.getContext("2d");
@@ -761,15 +849,21 @@
       // ground into broad zones, islands and bridges into blobs, papers into solid marks
       // ground: a broad wash with drifting density; islands: washes that bleed into it
       const parts = [
-        watercolor(layers[0][0], dpr, { cell: 8, rad: 2, lo: null, blotch: 0.035, grain: 0.05, lift: 0.22, seed: 3, fade: mode === "strip" ? 3.5 : 0 }),
-        watercolor(layers[1][0], dpr, { cell: 3, rad: 2, lo: 0.06, hi: 0.18, seed: 5 }),
+        // background: the clean, smooth pastel zones (no blotches, specks or lift)
+        watercolor(layers[0][0], dpr, { cell: 8, rad: 2, lo: null, blotch: 0, grain: 0, lift: 0, seed: 3, fade: mode === "strip" ? 3.5 : 0 }),
+        // islands: clean edges (little rim, little bleed, gently uneven)
+        // home page only: colour blended widely, so each island is one steady colour
+        watercolor(layers[1][0], dpr, { cell: 3, rad: 2, lo: 0.06, hi: 0.18, rim: 0.1, bleed: 0.1, wobble: 0.14, blotch: mode === "full" ? 0 : 0.02, colorRad: mode === "full" ? HOME_COLOR_BLEND : 0, seed: 5 }),
       ];
       let fx; [softFinal, fx] = off();
       fx.save(); fx.setTransform(1, 0, 0, 1, 0, 0);
       fx.fillStyle = LINEN; fx.fillRect(0, 0, softFinal.width, softFinal.height);
       parts.forEach((c) => fx.drawImage(c, 0, 0));
       // the paper itself, pressed into the wash (only where there is wash, so the
-      // strip's ragged edge melts into the page with no rectangle)
+      // strip's ragged edge melts into the page with no rectangle).
+      // Off (0) for the clean look; try 0.7 for a realistic paper grain.
+      const PAPER_TEXTURE = 0;
+      if (PAPER_TEXTURE > 0) {
       const [pc, px2] = off();
       px2.setTransform(1, 0, 0, 1, 0, 0);
       px2.fillStyle = px2.createPattern(paperTile(dpr), "repeat");
@@ -777,11 +871,12 @@
       px2.globalCompositeOperation = "destination-in";
       px2.drawImage(parts[0], 0, 0);
       fx.globalCompositeOperation = "multiply";
-      fx.globalAlpha = 0.7;
+      fx.globalAlpha = PAPER_TEXTURE;
       fx.drawImage(pc, 0, 0);
       fx.globalCompositeOperation = "source-over"; fx.globalAlpha = 1;
+      }
       fx.restore();
-      comp.papers.forEach((q) => softPaper(fx, q, 1, true));     // reversed: white brushstrokes
+      comp.papers.forEach((q) => softMark(fx, q));                // salt blooms, or white brushstrokes (SOFT_MARK)
       requestAnimationFrame(() => softEl.classList.add("is-ready"));
     }
     document.addEventListener("soften:change", () => {
@@ -998,8 +1093,10 @@
     const ctx = hiDPI(c, W, H);
     const r = rng(strHash(c.dataset.seed || location.pathname));
     const fadeX = Math.min(120, W * 0.15);
-    const keep = (x, y) => Math.max(0, Math.min(1, x / fadeX, (W - x) / fadeX) * Math.min(1, (1 - Math.abs(y / H - 0.5) * 2) * 1.7));
-    groundDabs(W, H, r, 3.5, keep).forEach((d) => dab(ctx, d));
+    const BH = Math.max(10, H - 24);                     // the painted band; 12px of room above and below (see main.css)
+    const keep = (x, y) => Math.max(0, Math.min(1, x / fadeX, (W - x) / fadeX) * Math.min(1, (1 - Math.abs((y - H / 2) / BH) * 2) * 1.7));
+    const [gc, gx] = layerFor(c, W, H), [kc, kx] = layerFor(c, W, H);
+    groundDabs(W, H, r, 3.5, keep).forEach((d) => dab(gx, d));
     const tones = (c.dataset.tones || "").split(",").map((s) => s.trim()).filter((s) => /^#[0-9a-f]{6}$/i.test(s));
     tones.forEach((tone, k) => {
       const fam = family(tone);
@@ -1007,13 +1104,13 @@
       const sx = Math.min(W * 0.12, 160);
       const m = Math.round(sx * H * 0.1);
       for (let i = 0; i < m; i++) {
-        const x = cx + gauss(r) * sx, y = H / 2 + gauss(r) * H * 0.16, roll = r(), pick = r(), big = r();
+        const x = cx + gauss(r) * sx, y = H / 2 + gauss(r) * BH * 0.16, roll = r(), pick = r(), big = r();
         if (r() > keep(x, y)) continue;
-        dab(ctx, { x, y, rx: 1.35 + big * 0.95, ry: 0.9 + big * 0.55, rot: strokeAngle(x, y), col: roll < 0.08 ? fam.comp[0] : roll < 0.22 ? fam.light[0] : fam.main[Math.floor(pick * fam.main.length)], a: 0.95 });
+        dab(kx, { x, y, rx: 1.35 + big * 0.95, ry: 0.9 + big * 0.55, rot: strokeAngle(x, y), col: roll < 0.08 ? fam.comp[0] : roll < 0.22 ? fam.light[0] : fam.main[Math.floor(pick * fam.main.length)], a: 0.95 });
       }
     });
-    ctx.globalAlpha = 1;
-    settle(c);
+    stack(ctx, [gc, kc]);
+    settle(c, null, [3, 3, 0.05, 0.2], { ground: gc, color: kc });   // sparser dabs: blend wider so the patch holds together
   }
 
   function paintTrail(list) {
@@ -1031,7 +1128,8 @@
     const r = rng(2028);
     const last = stops[stops.length - 1];
     const keep = (x, y) => Math.max(0, Math.min(1, x / 60, (last.x + 40 - x) / 60) * Math.min(1, (1 - Math.abs(y / H - 0.5) * 2) * 1.6));
-    groundDabs(W, H, r, 3.4, keep).forEach((d) => dab(ctx, d));
+    const [gc, gx] = layerFor(c, W, H), [kc, kx] = layerFor(c, W, H);
+    groundDabs(W, H, r, 3.4, keep).forEach((d) => dab(gx, d));
     for (let i = 0; i < stops.length - 1; i++) {
       const A = stops[i], B = stops[i + 1], len = B.x - A.x;
       const m = Math.round(len * 5);
@@ -1039,15 +1137,16 @@
         const t = r(), y = H / 2 + Math.sin(t * Math.PI * 2) * 4 + gauss(r) * 3.2, skip = r(), pick = r(), roll = r(), rot = (r() - 0.5) * 0.7;
         if (B.next && skip < t * 0.7) continue;                 // the road ahead is still being painted
         const fam = pick < t ? B.fam : A.fam;
-        dab(ctx, { x: A.x + len * t, y, rx: 1.35 + roll * 0.95, ry: 0.9 + roll * 0.55, rot, col: roll < 0.15 ? fam.light[0] : fam.main[Math.floor(roll * fam.main.length)], a: 0.95 });
+        dab(kx, { x: A.x + len * t, y, rx: 1.35 + roll * 0.95, ry: 0.9 + roll * 0.55, rot, col: roll < 0.15 ? fam.light[0] : fam.main[Math.floor(roll * fam.main.length)], a: 0.95 });
       }
     }
-    ctx.globalAlpha = 1;
+    stack(ctx, [gc, kc]);
     // degrees as clear marks on top of the trail: brushwork, or solid discs when softened
     settle(c, (x, soft) => stops.forEach((s) => {
       const q = { x: s.x, y: s.y, rad: 9, rot: 0, ang: -Math.PI / 4, fams: [s.fam], p: { type: s.next ? "preprint" : "article" } };
-      if (soft) softPaper(x, q, 1, true); else if (PAPER_MARK === "disc") softPaper(x, q); else paperDabs(q).forEach((d) => dab(x, d));
-    }));
+      // smaller salt blooms, so they fit the thin trail
+      if (soft) softMark(x, SOFT_MARK === "salt" ? { ...q, rad: 6 } : q); else if (PAPER_MARK === "disc") softPaper(x, q); else paperDabs(q).forEach((d) => dab(x, d));
+    }), [3, 2, 0.04, 0.16], { ground: gc, color: kc });   // low cut so the thinning road still reaches the last stop
   }
 
   /* ---------- a word painted in dots (the 404 page) ---------- */
@@ -1103,8 +1202,11 @@
     queue.sort((a, b) => a.t - b.t);
     const layers = [0, 1].map(() => { const o = document.createElement("canvas"); o.width = c.width; o.height = c.height; const x = o.getContext("2d"); x.setTransform(c.width / W, 0, 0, c.height / H, 0, 0); return [o, x]; });
     const show = () => { ctx.clearRect(0, 0, W, H); ctx.globalAlpha = 1; layers.forEach(([o]) => ctx.drawImage(o, 0, 0, W, H)); };
-    const glyphGoo = [3, 2, 0.14, 0.3];                            // digits are sparser: merge harder
-    if (REDUCED) { queue.forEach((e) => dab(layers[e.L][1], e.d)); show(); settle(c, null, glyphGoo); return; }
+    // softened: digits as clean washes, each one steady colour (5th value = colour blend);
+    // the oval of dots behind them as a pale wash
+    const glyphGoo = [3, 2, 0.14, 0.3, 6];
+    const glyphLayers = { ground: layers[0][0], color: layers[1][0] };
+    if (REDUCED) { queue.forEach((e) => dab(layers[e.L][1], e.d)); show(); settle(c, null, glyphGoo, glyphLayers); return; }
     let i = 0;
     const t0 = performance.now();
     const frame = (now) => {
@@ -1112,7 +1214,7 @@
       while (i < queue.length && queue[i].t <= k) { const e = queue[i++]; dab(layers[e.L][1], e.d); }
       show();
       if (i < queue.length) requestAnimationFrame(frame);
-      else settle(c, null, glyphGoo);
+      else settle(c, null, glyphGoo, glyphLayers);
     };
     requestAnimationFrame(frame);
   }
