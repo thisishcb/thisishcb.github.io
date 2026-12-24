@@ -33,6 +33,9 @@
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const LINEN = "#EFEBE1";
   const ENTRANCE_MS = 1900;
+  // How papers (and CV degrees) are marked: "disc" = solid discs on top of every dot,
+  // "brush" = small dark brushstrokes, as before. Change this one word to switch back.
+  const PAPER_MARK = "disc";
 
   /* ---------- small maths ---------- */
   function rng(seed) {
@@ -421,10 +424,10 @@
     return out;
   }
   /** a paper when softened: a solid dark disc with a pale rim; two themes split it */
-  function softPaper(x, q) {
+  function softPaper(x, q, alpha = 1) {
     const g = x.createRadialGradient(q.x, q.y, q.rad * 0.9, q.x, q.y, q.rad + 5);
     g.addColorStop(0, "rgba(251,246,233,0.9)"); g.addColorStop(1, "rgba(251,246,233,0)");
-    x.globalAlpha = 1; x.fillStyle = g;
+    x.globalAlpha = alpha; x.fillStyle = g;
     x.beginPath(); x.arc(q.x, q.y, q.rad + 5, 0, Math.PI * 2); x.fill();
     const k = q.fams.length;
     q.fams.forEach((f, i) => {
@@ -473,7 +476,7 @@
     const overlay = host.querySelector("[data-overlay]") || host.appendChild(Object.assign(document.createElement("div"), { className: "painting__overlay" }));
     const linesBox = mode === "strip" ? host.closest("figure")?.querySelector("[data-painting-lines]") : null;
     let W = 0, H = 0, dpr = 1, ctx, comp, layers, final, maskC, maskX, tmpC, tmpX, queue, raf = 0;
-    let filter = null, veil = 0, softFinal = null, sctx;
+    let filter = null, veil = 0, softFinal = null, sctx, discT = [];
     const softEl = document.createElement("canvas");
     softEl.className = "painting__canvas painting__soft";
     softEl.setAttribute("aria-hidden", "true");
@@ -504,7 +507,8 @@
       queue = [];
       comp.ground.forEach((d) => queue.push({ d, L: 0, t: r() * 0.82 }));
       comp.dabs.forEach((d) => queue.push({ d, L: 1, t: 0.06 + Math.pow(r(), 0.85) * 0.8 }));
-      comp.papers.forEach((q) => paperDabs(q).forEach((d, k, all) => queue.push({ d, L: 2, t: 0.8 + 0.2 * r() * (0.5 + (0.5 * k) / all.length) })));
+      if (PAPER_MARK === "brush") comp.papers.forEach((q) => paperDabs(q).forEach((d, k, all) => queue.push({ d, L: 2, t: 0.8 + 0.2 * r() * (0.5 + (0.5 * k) / all.length) })));
+      discT = comp.papers.map(() => 0.74 + 0.14 * r());
       queue.sort((a, b) => a.t - b.t);
       final = null;
       [maskC, maskX] = off();
@@ -515,8 +519,20 @@
       x.globalAlpha = 1;
       layers.forEach(([c]) => x.drawImage(c, 0, 0, W, H));
     }
+    // papers as discs: each grows in at its moment near the end of the entrance
+    function drawDiscs(k) {
+      if (PAPER_MARK !== "disc") return;
+      const [c, x] = layers[2];
+      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.restore();
+      comp.papers.forEach((q, j) => {
+        const s = ease(clamp01((k - discT[j]) / 0.12));
+        if (s > 0) softPaper(x, { ...q, rad: q.rad * (0.55 + 0.45 * s) }, s);
+      });
+      x.globalAlpha = 1;
+    }
     function paintAll() {
       queue.forEach((e) => dab(layers[e.L][1], e.d));
+      drawDiscs(1);
       finish();
     }
     function entrance() {
@@ -526,8 +542,9 @@
       const frame = (now) => {
         const k = clamp01((now - t0) / ENTRANCE_MS);
         while (i < queue.length && queue[i].t <= k) { const e = queue[i++]; dab(layers[e.L][1], e.d); }
+        drawDiscs(k);
         compositeTo(ctx);
-        if (i < queue.length) raf = requestAnimationFrame(frame);
+        if (i < queue.length || k < 1) raf = requestAnimationFrame(frame);
         else finish();
       };
       raf = requestAnimationFrame(frame);
@@ -797,7 +814,7 @@
     // degrees as clear marks on top of the trail: brushwork, or solid discs when softened
     settle(c, (x, soft) => stops.forEach((s) => {
       const q = { x: s.x, y: s.y, rad: 9, rot: 0, fams: [s.fam], p: { type: s.next ? "preprint" : "article" } };
-      if (soft) softPaper(x, q); else paperDabs(q).forEach((d) => dab(x, d));
+      if (soft || PAPER_MARK === "disc") softPaper(x, q); else paperDabs(q).forEach((d) => dab(x, d));
     }));
   }
 
