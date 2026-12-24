@@ -1,0 +1,92 @@
+/* Home page: the whole screen is a pointillist painting.
+   The only text is a small museum wall label in the corner. */
+
+:root {
+  --canvas: #EFEBE1;      /* primed linen, shows between the dots */
+  --ink: #2A2722;         /* label text, a warm umber rather than black */
+  --muted: #6E675B;
+  --serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body.painting-page {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.painting { position: fixed; inset: 0; }
+.painting__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.painting__overlay { position: absolute; inset: 0; pointer-events: none; }
+
+/* invisible, focusable targets laid over each paper dot */
+.paper-hit {
+  position: absolute; pointer-events: auto;
+  width: 26px; height: 26px; margin: -13px 0 0 -13px;
+  border: 0; padding: 0; border-radius: 50%;
+  background: transparent; cursor: pointer;
+}
+.paper-hit:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* theme name, shown while the pointer is over its island */
+.island-name {
+  position: absolute; transform: translate(-50%, -50%);
+  font-size: 1.05rem; font-style: italic; font-weight: 450; letter-spacing: 0.005em;
+  color: var(--ink);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(244, 238, 224, 0.92);
+  box-shadow: 0 0 10px 6px rgba(244, 238, 224, 0.85);
+  opacity: 0; transition: opacity 0.35s ease;
+  white-space: nowrap;
+}
+.island-name.is-on { opacity: 1; }
+
+/* paper caption */
+.caption {
+  position: absolute; pointer-events: auto;
+  max-width: min(320px, 78vw);
+  padding: 10px 14px 11px;
+  background: rgba(239, 235, 225, 0.95);
+  box-shadow: 0 6px 24px rgba(42, 39, 34, 0.12);
+  font-size: 0.95rem; line-height: 1.35;
+  transform: translate(-50%, calc(-100% - 16px));
+}
+.caption[hidden] { display: none; }
+.caption.below { transform: translate(-50%, 18px); }
+.caption p { margin: 0; }
+.caption .caption__meta { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+.caption a { color: var(--ink); font-size: 0.88rem; display: inline-block; margin-top: 6px; margin-right: 12px; }
+
+/* museum wall label */
+.label {
+  position: absolute; left: 0; bottom: 0; z-index: 2;
+  width: min(380px, 100%);
+  padding: 64px 40px 34px 34px;
+  font-size: 0.95rem; line-height: 1.38;
+  /* no box: a soft clearing in the dots so the text reads */
+  background: radial-gradient(120% 110% at 0% 100%, rgba(239, 235, 225, 0.96) 0 52%, rgba(239, 235, 225, 0.75) 66%, rgba(239, 235, 225, 0) 82%);
+}
+.label p { margin: 0; }
+.label__artist { font-weight: 560; font-size: 1.02rem; }
+.label__title cite { font-style: italic; }
+.label__medium, .label__size, .label__credit { color: var(--muted); }
+.label__credit { margin-top: 8px !important; }
+.label__hint { color: var(--muted); font-size: 0.85rem; margin-top: 10px !important; font-style: italic; }
+.label__nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 14px; }
+.label__nav a {
+  color: var(--ink); text-decoration: underline;
+  text-decoration-thickness: 1px; text-underline-offset: 3px;
+  text-decoration-color: rgba(42, 39, 34, 0.35);
+}
+.label__nav a:hover { text-decoration-color: var(--ink); }
+.label__nav a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+@media (hover: none) { .label__hint { display: none; } }
+@media (max-width: 600px) {
+  .label { padding: 56px 26px 24px 20px; font-size: 0.9rem; }
+}
