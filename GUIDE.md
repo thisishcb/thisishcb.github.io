@@ -70,7 +70,7 @@ Add `_posts/YYYY-MM-DD-title.md`:
 ---
 title: "My post"
 summary: "Teaser for the list."
-line: blue        # red | blue | green | ink: colour of the band under the title
+line: blue        # red | blue | green | all: colour of the band under the title; leave out for a general post
 tags: [notes]
 math: true        # optional, enables KaTeX
 ---

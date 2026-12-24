@@ -129,7 +129,7 @@ New file `_posts/YYYY-MM-DD-short-title.md`:
 ---
 title: "Post title"
 summary: "One-line teaser for the list."
-line: blue        # colour of the band under the title: red | blue | green | all
+line: blue        # colour of the band under the title: red | blue | green | all; leave out for a general post
 tags: [notes]
 math: true        # optional, turns on KaTeX ($x^2$)
 ---

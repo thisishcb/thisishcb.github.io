@@ -52,7 +52,7 @@ defaults:
   - scope: { path: "", type: posts }
     values:
       layout: post
-      line: blue
+      # no default line: a post without one is neutral (ink accents, plain band)
 
 exclude:
   - README.md

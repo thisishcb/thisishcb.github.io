@@ -1,7 +1,7 @@
 ---
 title: "Welcome aboard: how this blog works"
 summary: "A first stop on the line, and a cheat sheet for writing posts in Markdown."
-line: red            # red | blue | green | ink: the colour of the painted band under the title
+line: red            # red | blue | green | all: the colour of the painted band under the title; leave out for a general post
 tags: [meta, markdown]
 math: true           # turn on KaTeX for this post (leave out if not needed)
 published: false

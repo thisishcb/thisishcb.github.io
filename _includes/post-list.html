@@ -1,7 +1,7 @@
 {%- assign posts = include.posts -%}
 <ol class="posts">
   {% for post in posts %}
-  <li class="posts__item" style="--c: var(--{{ post.line | default: 'blue' }})">
+  <li class="posts__item" style="--c: var(--{{ post.line | default: 'ink' }}, var(--ink))">
     <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %-d, %Y" }}</time>
     <div>
       <h3><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h3>
