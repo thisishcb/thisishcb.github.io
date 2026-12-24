@@ -94,9 +94,13 @@ body.painting-page {
 .label p { margin: 0; }
 .label__artist { font-weight: 560; font-size: 1.07em; }
 .label__title cite { font-style: italic; }
-.label__medium, .label__size, .label__credit { color: var(--muted); }
-.label__credit { margin-top: 0.5em !important; }
-.label__hint { color: var(--muted); font-size: 0.9em; margin-top: 0.65em !important; font-style: italic; }
+/* four groups, a little apart: who (name, role, programme), the work
+   (title, medium), its size (works, citations), how to look (hint) */
+.label__credit, .label__program, .label__medium, .label__size { color: var(--muted); }
+.label__credit { margin-top: 0.1em !important; }
+.label__title { margin-top: 0.75em !important; }
+.label__size { margin-top: 0.6em !important; }
+.label__hint { color: var(--muted); font-size: 0.9em; margin-top: 0.75em !important; font-style: italic; }
 .label__nav { display: flex; flex-wrap: wrap; gap: 0.25em 1em; margin-top: 0.9em; }
 .label__nav a {
   color: var(--ink); text-decoration: underline;

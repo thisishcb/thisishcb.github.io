@@ -4,7 +4,6 @@ title: Home
 ---
 {%- assign prof = site.data.profile -%}
 {%- assign stats = prof.scholar_stats -%}
-{%- assign years = site.data.publications | map: "year" | compact | sort -%}
 
 <main class="painting" id="main">
   <canvas class="painting__canvas" data-painting role="img"
@@ -13,11 +12,18 @@ title: Home
 
   <aside class="label" aria-label="About this page">
     <p class="label__artist">{{ site.author.name }}</p>
-    <p class="label__title"><cite>Research themes</cite>, {{ years.first }}–{{ years.last }}</p>
-    <p class="label__medium">Single-cell RNA sequencing, survival models and web servers, on an embedding</p>
-    <p class="label__size">{{ site.data.publications.size }} works, {{ stats.citations }} citations</p>
     <p class="label__credit">{{ prof.role }}, {{ prof.institution }}</p>
-    <p class="label__hint">Hover an island for its theme, or a brushstroke for its paper.</p>
+    <p class="label__program">{{ prof.program }}</p>
+    <p class="label__title"><cite>Research themes</cite></p>
+    {%- comment -%} the themes, from _data/lines.yml, so they always match the islands {%- endcomment -%}
+    {%- assign themes = site.data.lines -%}
+    <p class="label__medium">
+      {%- for t in themes -%}
+        {%- if forloop.first -%}{{ t.name }}{%- else -%}{{ t.name | downcase }}{%- endif -%}
+        {%- unless forloop.last -%}{%- if forloop.rindex == 2 -%}{%- if themes.size > 2 -%},{%- endif %} and {% else -%}, {% endif -%}{%- endunless -%}
+      {%- endfor -%}, on an embedding</p>
+    <p class="label__size">{{ site.data.publications.size }} works, {{ stats.citations }} citations</p>
+    <p class="label__hint">Hover an island for its theme, or a mark for its paper.</p>
     <nav class="label__nav" aria-label="Main">
       <a href="{{ '/research/' | relative_url }}">Research</a>
       <a href="{{ '/cv/' | relative_url }}">CV</a>

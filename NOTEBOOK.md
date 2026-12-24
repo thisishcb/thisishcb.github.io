@@ -87,7 +87,7 @@ Append to `_data/lines.yml`:
 
 Then give papers `lines: [spatial]` (or `[spatial, blue]` to bridge it to
 an existing island). That's all: it gets its own island, colour, research
-button and bridges.
+button and bridges, and its name joins the themes sentence on the home page.
 
 - **Colour** = its position in `lines.yml`: 1st line gets the 1st colour in
   `_data/palette.yml`, 2nd the 2nd, and so on (8 colours, then they repeat).
@@ -135,7 +135,9 @@ their brushmark.
 
 ### Bio, role, name, profile links
 
-- Bio, role, lab: `_data/profile.yml`
+- Bio, role, lab: `_data/profile.yml`. The home label shows `role`,
+  `institution` and `program` (one line each); the themes sentence under
+  "Research themes" is built from the `name:`s in `_data/lines.yml`.
 - Name, tagline, Scholar/GitHub links: `_config.yml` (empty `""` hides a link)
 - No email, phone or address on the site, on purpose.
 

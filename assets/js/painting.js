@@ -989,7 +989,7 @@
       const p = q.p;
       const bits = [p.venue, p.year].filter(Boolean).join(", ");
       caption.innerHTML =
-        `<p class="caption__title">${esc(p.title)}</p><p class="caption__meta">${esc(bits)}${p.cited ? `, cited ${p.cited}` : ""}</p>` +
+        `<p class="caption__title">${esc(p.title)}</p><p class="caption__meta">${esc(bits)}${p.cited ? `, cited by ${p.cited}` : ""}</p>` +
         `<p class="caption__lines">${p.lines.map((id) => `<span><i style="--c:${LINES[IDX[id]].base}"></i>${esc(LINES[IDX[id]].name)}</span>`).join("")}</p>` +
         `<a href="${esc(linkFor(p))}" target="_blank" rel="noopener">Read the paper</a>` +
         (p.tool ? `<a href="${esc(p.tool)}" target="_blank" rel="noopener">Open the web tool</a>` : "");

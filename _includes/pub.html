@@ -14,5 +14,5 @@
       {% if p.tool %}<a class="pub__tool" href="{{ p.tool }}" rel="noopener">Open the web tool</a>{% endif %}
     </p>
   </div>
-  {% if p.cited and p.cited > 0 %}<p class="pub__cited" title="Citations on Google Scholar">{{ p.cited }}<span> cited</span></p>{% endif %}
+  {% if p.cited and p.cited > 0 %}<p class="pub__cited" title="Citations on Google Scholar">{{ p.cited }}<span> {% if p.cited == 1 %}citation{% else %}citations{% endif %}</span></p>{% endif %}
 </article>
