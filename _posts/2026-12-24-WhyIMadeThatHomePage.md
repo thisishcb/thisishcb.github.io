@@ -4,6 +4,7 @@ title: "Why it is still worth making that home page"
 summary: "A master student's question about my postcard led back to the name of our most used tool. So I made a UMAP-style page out of dabs to mimic the style. Works built on math can have room for a little sensibility, and taking the time to make this is one way to keep it there."
 published: true
 date: 2026-12-24
+slug: why-i-made-that-home-page
 ---
 
 
@@ -31,8 +32,6 @@ Some PhD students were surprised to find this out too. I had assumed everyone kn
 That's why I say art still matters.
  
 The painting also inspired Stephen Sondheim's musical *Sunday in the Park with George*, and that's how we got this photo of Ariana Grande and Jonathan Bailey, two of my favorite people, in front of my favorite painting. (Unfortunately the production was [called off that September](https://www.londontheatre.co.uk/theatre-news/news/sunday-in-the-park-with-george-west-end-revival-canceled).)
-<!-- Ariana Grande and Jonathan Bailey in front of the painting.
-     Paste the embed code from their official Instagram post on the line below. -->
 
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start;">
   <figure style="margin: 0; width: 391px; max-width: 100%;">
@@ -63,7 +62,6 @@ Embeddings are what many AI tools are essentially about, turning things like wor
 
 While the goal is to simulate Seurat, the dabs somehow came out a little bit like Claude Monet, probably because of the nature that UMAP embeddings are abstract shapes that leans towards the intuitive Impressionism paints.
 > That's to say, I do think the spatial sequencing results are more "Seurat", since we have the exact location of each probe now. 
-
 
 <!-- ![Claude Monet, Water Lilies, 1906](https://commons.wikimedia.org/wiki/Special:FilePath/Claude_Monet_-_Water_Lilies_-_1933.1157_-_Art_Institute_of_Chicago.jpg?width=1200) 
 *Claude Monet, Water Lilies, 1906. Art Institute of Chicago, public domain.* -->
