@@ -1,0 +1,16 @@
+---
+layout: page
+title: Blog
+heading: Notes & blog
+kicker: All stops
+line: ink
+lede: Notes on single-cell analysis, tools and research life.
+---
+<section class="wrap section section--tight">
+  {% if site.posts.size > 0 %}
+    {% include post-list.html posts=site.posts %}
+  {% else %}
+    <p>No posts yet.</p>
+  {% endif %}
+  <p class="more"><a class="btn btn--ghost" href="{{ '/blog/feed.xml' | relative_url }}">Subscribe via RSS</a></p>
+</section>

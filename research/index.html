@@ -1,0 +1,32 @@
+---
+layout: page
+title: Research
+heading: Research & publications
+kicker: Line map
+line: blue
+metro: true
+lede: Single-cell methods, atlases and web tools for cancer and wound biology. Click a line in the legend to show only that line's papers.
+---
+{%- assign groups = site.data.publications | group_by: "year" -%}
+
+<section class="wrap section section--tight">
+  {% include metro-map.html %}
+</section>
+
+<section class="wrap section">
+  <div class="pub-toolbar">
+    <p class="pub-toolbar__status" data-filter-status aria-live="polite">Showing all {{ site.data.publications.size }} works</p>
+    <p class="pub-toolbar__key"><span class="pub__first">★</span> first author</p>
+  </div>
+
+  <div class="timeline" data-pub-timeline>
+    {% for g in groups %}
+    <section class="timeline__year" data-year-group>
+      <h2 class="timeline__label">{% if g.name == "" %}Preprints{% else %}{{ g.name }}{% endif %}</h2>
+      <div class="pub-list">
+        {% for p in g.items %}{% include pub.html pub=p %}{% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+</section>

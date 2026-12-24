@@ -1,0 +1,22 @@
+{%- comment -%}
+  Mini-metro style map of publications. Drawn by assets/js/metro.js from
+  _data/publications.yml + _data/lines.yml. Pages that include this need
+  `metro: true` in their front matter.
+{%- endcomment -%}
+<figure class="metro" data-metro>
+  <div class="metro__scroll">
+    <div class="metro__canvas">
+      <noscript><p class="metro__noscript">The research map needs JavaScript. The full list is below.</p></noscript>
+    </div>
+  </div>
+  <figcaption class="metro__legend">
+    <div class="metro__lines" role="group" aria-label="Highlight a research line"></div>
+    <div class="metro__shapes" aria-hidden="true">
+      <span><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="7"/></svg>article</span>
+      <span><svg viewBox="0 0 20 20" width="16" height="16"><rect x="3.5" y="3.5" width="13" height="13"/></svg>abstract / poster</span>
+      <span><svg viewBox="0 0 20 20" width="16" height="16"><path d="M10 3 L17.5 16.5 L2.5 16.5 Z"/></svg>preprint</span>
+      <span><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="8" class="ix"/></svg>interchange / transfer</span>
+    </div>
+  </figcaption>
+  <script type="application/json" id="metro-data">{"lines": {{ site.data.lines | jsonify }}, "palette": {{ site.data.palette | jsonify }}, "pubs": {{ site.data.publications | jsonify }}}</script>
+</figure>

@@ -1,0 +1,176 @@
+# ---------------------------------------------------------------
+#  Publications — newest first. Keep this order; the pages group by year.
+#
+#  lines:   ids from _data/lines.yml, e.g. [blue] or [blue, yellow].
+#           Two neighbouring lines = the lines bend to meet (interchange).
+#           Lines further apart, or 3+ lines = a tall transfer station.
+#  type:    article | abstract | poster | preprint
+#           (station shape on the map: article = circle,
+#            abstract/poster = square, preprint = triangle)
+#  first_author: true if you are first author (gets a ★)
+#  featured: true to show on the home page
+#  short:   optional label drawn next to the station on the metro map
+#  pmid:    PubMed ID (lets the weekly PubMed check recognise the paper)
+#  doi / url: link target (doi wins). Leave both out and the site links
+#           to a Google Scholar search for the title.
+#  Source: Google Scholar profile + CV, Dec 2026.
+# ---------------------------------------------------------------
+
+# ---- 2026 ----
+- title: "Survival Genie 2: a next-generation web server for targeted and single-cell-based survival analyses"
+  authors: "C Huang, ME Michaud, H Mumme, SS Bhasin, MK Bhasin"
+  venue: "Genome Medicine 18, 100"
+  year: 2026
+  cited: 2
+  doi: "10.1186/s13073-026-01651-9"
+  pmid: "42092983"
+  tool: "https://bhasinlab.bmi.emory.edu/SurvivalGenie2/home"
+  lines: [blue, yellow]
+  type: article
+  first_author: true
+  featured: true
+  short: "Survival Genie 2"
+
+- title: "CTP-12 Interim outcome analysis and pharmacodynamic evidence of immune activation in ependymoma patients treated with indoximod-based chemo-immunotherapy (NCT04049669)"
+  authors: "T Johnson, R Pacholczyk, S Satpathy, Z Berrong, C Huang, B Thomas, et al."
+  venue: "Neuro-Oncology 28 (Supplement 4)"
+  year: 2026
+  cited: 0
+  lines: [red]
+  type: abstract
+
+- title: "T Cell Clonal Expansion Predicts Clinical Outcome in Medulloblastoma Patients Treated With Indoximod"
+  authors: "TS Johnson, R Pacholczyk, S Satpathy, Z Berrong, C Huang, BE Thomas, et al."
+  venue: "Pediatric Blood & Cancer 73, S43"
+  year: 2026
+  cited: 0
+  lines: [red]
+  type: abstract
+
+# ---- 2025 ----
+- title: "Single-cell analysis of debrided diabetic foot ulcers reveals dysregulated wound healing environment in non-Hispanic Black patients"
+  authors: "D Choi, M Bakhtiari, W Pilcher, C Huang, BE Thomas, H Mumme, et al."
+  venue: "Journal of Investigative Dermatology 145 (3), 678–690"
+  year: 2025
+  cited: 30
+  doi: "10.1016/j.jid.2024.07.017"
+  pmid: "39127092"
+  lines: [blue]
+  type: article
+  featured: true
+  short: "Diabetic foot ulcers"
+
+- title: "Identification of leukemia-enriched signature through the development of a comprehensive pediatric single-cell atlas"
+  authors: "HL Mumme, C Huang, D Ohlstrom, M Bakhtiari, SS Raikar, D DeRyckere, et al."
+  venue: "Nature Communications 16, 4114"
+  year: 2025
+  cited: 19
+  doi: "10.1038/s41467-025-59362-5"
+  pmid: "40316535"
+  tool: "https://bhasinlab.bmi.emory.edu/PediatricSCAtlas/"
+  lines: [blue, yellow]
+  type: article
+  featured: true
+  short: "Leukemia atlas"
+
+- title: "Myscape: Myeloma single cell atlas for precision exploration reveals stage-specific T cell dysregulation associated with progression and therapy"
+  authors: "S Mantrala, H Mumme, W Pilcher, D Ohlstrom, M Michaud, K Ferguson, S Satpathy, C Huang, D Choi, M Bhasin"
+  venue: "Blood 146, 2180"
+  year: 2025
+  cited: 0
+  lines: [blue]
+  type: abstract
+
+- title: "Single-cell transcriptional heterogeneity of circulating CD34+ cells in cardiovascular outcomes"
+  authors: "C Huang, M Bakhtiari, A Quyyumi, MK Bhasin"
+  venue: "Atlanta Workshop for Single-Cell Omics (AWSOM) 2025 · Poster"
+  year: 2025
+  lines: [blue]
+  type: poster
+  first_author: true
+
+- title: "IMMU-40. Robust activation and clonal expansion of early, non-exhausted, stem-like endogenous T cells induced by chemo-immunotherapy treatment in patients with pediatric brain tumors"
+  authors: "TS Johnson, R Pacholczyk, S Satpathy, Z Berrong, F Chien, C Huang, et al."
+  venue: "Neuro-Oncology 27 (Supplement 5), v211–v212"
+  year: 2025
+  cited: 0
+  lines: [red]
+  type: abstract
+
+# ---- 2024 ----
+- title: "Indoximod-based chemo-immunotherapy for pediatric brain tumors: A first-in-children phase I trial"
+  authors: "TS Johnson, TJ MacDonald, R Pacholczyk, D Aguilera, A Al-Basheer, …, C Huang, …, DH Munn"
+  venue: "Neuro-Oncology 26 (2), 348–361"
+  year: 2024
+  cited: 59
+  doi: "10.1093/neuonc/noad174"
+  pmid: "37715730"
+  lines: [red, blue]
+  type: article
+  featured: true
+  short: "Indoximod phase I"
+
+- title: "CAR-Machine: CAR-T Cell Target Identification Platform for Pediatric Acute Leukemia and Implementation to Identify Novel Targets for Pediatric AML"
+  authors: "HL Mumme, S Mantrala, C Huang, D Ohlstrom, S Satpathy, S Bhasin, et al."
+  venue: "Blood 144, 4302"
+  year: 2024
+  cited: 0
+  lines: [blue, yellow]
+  type: abstract
+
+- title: "IMMU-09. Phase 2 trial using indoximod-based chemo-immunotherapy for patients with childhood brain cancer: interim analysis of the GCC1949 study (NCT04049669)"
+  authors: "TS Johnson, R Pacholczyk, EK Ring, D Aguilera, RC Castellino, et al."
+  venue: "Neuro-Oncology 26 (Supplement 4)"
+  year: 2024
+  cited: 4
+  lines: [red]
+  type: abstract
+
+- title: "Repurposing ibrutinib for chemo-immunotherapy in a phase 1b study of ibrutinib with indoximod plus metronomic cyclophosphamide and etoposide for patients with childhood brain tumors"
+  authors: "TS Johnson, R Pacholczyk, S Satpathy, Z Berrong, J Creager, C Huang, et al."
+  venue: "Journal of Clinical Oncology 42 (16_suppl), TPS2703"
+  year: 2024
+  cited: 0
+  lines: [red]
+  type: abstract
+
+- title: "Effect of indoximod-based chemo-immunotherapy in patients with pediatric brain tumors on activation and clonal proliferation of a circulating population of early non-exhausted T cells"
+  authors: "R Pacholczyk, S Satpathy, Z Berrong, F Chien, C Huang, RF Sadek, et al."
+  venue: "Journal of Clinical Oncology 42 (16_suppl), 2566"
+  year: 2024
+  cited: 0
+  lines: [red]
+  type: abstract
+
+# ---- 2023 ----
+- title: "HGG-28. Interim analysis of the GCC1949 phase 2 trial using indoximod-based chemo-immunotherapy for patients with pediatric brain tumors"
+  authors: "TS Johnson, R Pacholczyk, D Aguilera, Z Berrong, RC Castellino, S Chi, et al."
+  venue: "Neuro-Oncology 25 (Supplement 1), i46"
+  year: 2023
+  cited: 1
+  lines: [red]
+  type: abstract
+
+- title: "Abstract LB200: Indoximod or ibrutinib/indoximod based clinical chemo-immunotherapy drives conversion of extra-tumoral circulating stem-like precursor CD8+ T cells into effector cells"
+  authors: "TS Johnson, R Pacholczyk, Z Berrong, C Huang, EP Kennedy, E Ring, et al."
+  venue: "Cancer Research 83 (8_Supplement), LB200"
+  year: 2023
+  cited: 0
+  lines: [red]
+  type: abstract
+
+# ---- 2022 ----
+- title: "A single cell atlas and interactive web-resource of pediatric cancers and healthy bone marrow"
+  authors: "HL Mumme, SS Bhasin, M Nawaz, BE Thomas, C Huang, D DeRyckere, et al."
+  venue: "Blood 140 (Supplement 1), 2278–2279"
+  year: 2022
+  cited: 4
+  lines: [blue, yellow]
+  type: abstract
+
+# ---- undated ----
+- title: "PedSCAtlas: An Interactive Online Resource of Integrated Pediatric Cancers and Healthy Samples Single-Cell Data"
+  authors: "HL Mumme, M Nawaz, BE Thomas, C Huang, K Imbach, D DeRyckere, et al."
+  venue: "Preprint"
+  lines: [blue, yellow]
+  type: preprint

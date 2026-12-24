@@ -1,0 +1,24 @@
+# Research "lines" on the metro map. Order = top-to-bottom on the map.
+# A paper on two lines becomes an interchange station, so keep
+# interchanges between neighbouring lines (red+blue, blue+yellow).
+- id: red
+  name: Immunotherapy
+  color: "#D9352A"
+  blurb: >-
+    Immune profiling for indoximod-based chemo-immunotherapy trials in
+    pediatric brain tumors: single-cell RNA and TCR sequencing of circulating
+    T cells, clonal expansion, and outcome analyses.
+- id: blue
+  name: Single-cell atlases
+  color: "#1F4FA3"
+  blurb: >-
+    Integrated single-cell maps of pediatric leukemia, myeloma, diabetic foot
+    ulcers and healthy bone marrow, used to find disease-enriched signatures
+    and cell states tied to outcomes.
+- id: yellow
+  name: Tools & web servers
+  color: "#F2C318"
+  blurb: >-
+    Software that puts these data in other people's hands: Survival Genie 2,
+    the Pediatric Single-cell Cancer Atlas (PedSCAtlas), and CAR-Machine for
+    CAR-T target discovery.

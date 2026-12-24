@@ -1,0 +1,21 @@
+# Numbers shown in the colour blocks on the home page.
+# Copy them from Google Scholar whenever you like.
+scholar_stats:
+  citations: 119
+  h_index: 4
+  i10_index: 3
+  updated: "Dec 2026"
+
+role: Ph.D. student
+program: Computer Science & Informatics — Biomedical Informatics
+institution: Emory University
+lab: Bhasin Systems Biomedicine Lab
+advisor: Manoj Bhasin
+location: Atlanta, GA
+
+bio: >-
+  I build computational methods and web tools for single-cell genomics. With
+  the Bhasin Systems Biomedicine Lab at Emory, I work on single-cell atlases of
+  pediatric cancers and healthy tissue, survival analysis platforms that link
+  single-cell signatures to patient outcomes, and immune profiling for pediatric
+  brain tumor immunotherapy trials.

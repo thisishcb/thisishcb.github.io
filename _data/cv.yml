@@ -1,0 +1,60 @@
+# From "HCB's CV (2026)" on Overleaf. Contact details intentionally left out.
+
+education:
+  - degree: Ph.D., Computer Science & Informatics
+    track: Biomedical Informatics
+    school: Emory University
+    place: Atlanta, GA
+    year: "2028"
+    status: expected
+  - degree: M.S., Computer Science
+    track: Biomedical Informatics
+    school: Emory University
+    place: Atlanta, GA
+    year: "2023"
+  - degree: B.S., Computer Science & Technology
+    school: ShanghaiTech University
+    place: Shanghai, China
+    year: "2020"
+
+experience:
+  - role: Graduate Research Assistant
+    org: Bhasin Systems Biomedicine Lab, Emory University
+    note: "Advisor: Manoj Bhasin"
+    when: Jun 2022 – present
+    line: blue
+  - role: Teaching Assistant · CS584/BIOL485 Bioinformatics
+    org: Emory University
+    note: "Instructor: Yana Bromberg"
+    when: Jan – May 2024
+    line: yellow
+  - role: Teaching Assistant · CS211 Introduction to Artificial Intelligence
+    org: Emory University
+    note: "Instructor: Nirmalya Thakur"
+    when: Sep – Dec 2023
+    line: yellow
+  - role: Research Assistant
+    org: Biomedical Big Data Platform, SIAIS, ShanghaiTech University
+    note: "Advisors: Lichun Jiang & Jie Zheng"
+    when: Aug 2020 – Jun 2021
+    line: red
+
+skills:
+  - Python
+  - R
+  - C / C++
+  - Rust
+  - JavaScript
+  - Java
+  - SQL
+  - MATLAB
+  - bash
+  - LaTeX
+  - Processing / p5.js
+  - MIPS assembly
+
+skill_areas:
+  - scRNA-seq & scTCR-seq analysis
+  - Atlas integration
+  - Survival analysis
+  - Web servers & interactive atlases

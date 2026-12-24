@@ -1,0 +1,67 @@
+---
+layout: page
+title: CV
+heading: Curriculum vitae
+kicker: The route so far
+line: yellow
+---
+{%- assign cv = site.data.cv -%}
+{%- assign edu = cv.education | reverse -%}
+
+<section class="wrap section section--tight">
+  <ol class="route" aria-label="Education" style="--n: {{ edu.size }}">
+    {% for e in edu %}
+    <li class="route__stop{% if e.status == 'expected' %} route__stop--next{% endif %}">
+      <span class="route__year">{{ e.year }}{% if e.status == 'expected' %}<small>expected</small>{% endif %}</span>
+      <span class="route__dot" aria-hidden="true"></span>
+      <span class="route__name">{{ e.degree }}</span>
+      <span class="route__where">{{ e.school }}{% if e.track %} · {{ e.track }}{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="wrap section cv-grid">
+  <div class="cv-block">
+    <header class="section-head" style="--c: var(--blue)"><h2>Experience</h2></header>
+    <ol class="cv-list">
+      {% for x in cv.experience %}
+      <li style="--c: var(--{{ x.line }})">
+        <p class="cv-list__when">{{ x.when }}</p>
+        <h3>{{ x.role }}</h3>
+        <p>{{ x.org }}</p>
+        {% if x.note %}<p class="cv-list__note">{{ x.note }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+
+  <div class="cv-block">
+    <header class="section-head" style="--c: var(--red)"><h2>Skills</h2></header>
+    <ul class="skill-blocks">
+      {% for s in cv.skills %}<li>{{ s }}</li>{% endfor %}
+    </ul>
+    <ul class="skill-areas">
+      {% for s in cv.skill_areas %}<li>{{ s }}</li>{% endfor %}
+    </ul>
+
+    <header class="section-head" style="--c: var(--yellow)"><h2>Education</h2></header>
+    <ol class="cv-list">
+      {% for e in cv.education %}
+      <li style="--c: var(--yellow)">
+        <p class="cv-list__when">{{ e.year }}{% if e.status %} ({{ e.status }}){% endif %}</p>
+        <h3>{{ e.degree }}</h3>
+        <p>{{ e.school }}, {{ e.place }}</p>
+        {% if e.track %}<p class="cv-list__note">{{ e.track }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+<section class="wrap section">
+  <p class="more">
+    <a class="btn" href="{{ '/research/' | relative_url }}">Publications & posters →</a>
+    {% if site.links.cv_pdf != "" %}<a class="btn btn--ghost" href="{{ site.links.cv_pdf | relative_url }}">Download PDF</a>{% endif %}
+  </p>
+</section>

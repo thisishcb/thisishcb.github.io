@@ -1,0 +1,13 @@
+# Each entry is a "station" on the top metro line.
+- title: Home
+  url: /
+  color: red
+- title: Research
+  url: /research/
+  color: blue
+- title: CV
+  url: /cv/
+  color: yellow
+- title: Blog
+  url: /blog/
+  color: ink

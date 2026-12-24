@@ -1,0 +1,58 @@
+# ---------------------------------------------------------------
+#  Site settings — edit these, then push. GitHub Pages rebuilds.
+# ---------------------------------------------------------------
+title: Chenbin Huang
+tagline: Single-cell genomics · cancer informatics · web tools
+description: >-
+  Chenbin Huang — Ph.D. student in Computer Science & Informatics (Biomedical
+  Informatics) at Emory University. Single-cell atlases, survival analysis
+  tools and immune profiling for pediatric cancer.
+url: "https://chenbinhuang.github.io"
+baseurl: ""
+lang: en
+
+author:
+  name: Chenbin Huang
+
+# Public links shown on the site. Leave a value empty ("") to hide it.
+links:
+  scholar: "https://scholar.google.com/citations?user=qaSq3QEAAAAJ&hl=en"
+  github: "https://github.com/ChenbinHuang"
+  lab: "https://bhasinlab.bmi.emory.edu/"
+  orcid: ""
+  linkedin: ""
+  cv_pdf: ""          # e.g. "/assets/cv.pdf" after you drop the PDF in assets/
+
+# ---------------------------------------------------------------
+#  Build settings (GitHub Pages compatible — no custom plugins)
+# ---------------------------------------------------------------
+markdown: kramdown
+kramdown:
+  input: GFM
+  syntax_highlighter: rouge
+  hard_wrap: false
+
+permalink: /blog/:year/:month/:title/
+
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+  - jekyll-sitemap
+
+feed:
+  path: /blog/feed.xml
+
+defaults:
+  - scope: { path: "", type: posts }
+    values:
+      layout: post
+      line: blue
+
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock
+  - vendor
+  - _legacy
+  - scripts
+  - .DS_Store

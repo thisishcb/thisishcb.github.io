@@ -1,0 +1,19 @@
+{%- assign p = include.pub -%}
+{%- if p.doi -%}{%- assign href = "https://doi.org/" | append: p.doi -%}
+{%- elsif p.url -%}{%- assign href = p.url -%}
+{%- else -%}{%- assign q = p.title | url_encode -%}{%- assign href = "https://scholar.google.com/scholar?q=" | append: q -%}
+{%- endif -%}
+<article class="pub" data-lines="{{ p.lines | join: ' ' }}" data-type="{{ p.type }}">
+  <span class="pub__stripes" aria-hidden="true">{% for ln in p.lines %}{% for L in site.data.lines %}{% if L.id == ln %}{% assign pi = forloop.index0 | modulo: site.data.palette.size %}<i style="background: {{ L.color | default: site.data.palette[pi] }}"></i>{% endif %}{% endfor %}{% endfor %}</span>
+  <div class="pub__body">
+    <h3 class="pub__title"><a href="{{ href }}" rel="noopener">{{ p.title }}</a>{% if p.first_author %} <span class="pub__first" title="First author">★</span>{% endif %}</h3>
+    <p class="pub__authors">{{ p.authors | replace: "C Huang", "<strong>C Huang</strong>" }}</p>
+    <p class="pub__meta">
+      <span class="pub__venue">{{ p.venue }}</span>
+      {% if p.year %}<span>{{ p.year }}</span>{% endif %}
+      <span class="tag tag--{{ p.type }}">{{ p.type }}</span>
+      {% if p.tool %}<a class="tag tag--tool" href="{{ p.tool }}" rel="noopener">web tool ↗</a>{% endif %}
+    </p>
+  </div>
+  {% if p.cited and p.cited > 0 %}<div class="pub__cited"><b>{{ p.cited }}</b><span>cited</span></div>{% endif %}
+</article>

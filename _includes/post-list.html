@@ -1,0 +1,14 @@
+{%- assign posts = include.posts -%}
+<ol class="line-list">
+  {% for post in posts %}
+  <li class="line-list__stop" style="--c: var(--{{ post.line | default: 'blue' }})">
+    <time class="line-list__date" datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %d" }}<span>{{ post.date | date: "%Y" }}</span></time>
+    <span class="line-list__dot" aria-hidden="true"></span>
+    <div class="line-list__body">
+      <h3><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h3>
+      <p>{{ post.summary | default: post.excerpt | strip_html | truncatewords: 32 }}</p>
+      {% if post.tags.size > 0 %}<p class="line-list__tags">{% for t in post.tags %}<span class="tag">{{ t }}</span>{% endfor %}</p>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>

@@ -1,0 +1,7 @@
+{%- assign l = site.links -%}
+{%- if l.scholar != "" -%}<a href="{{ l.scholar }}" rel="me noopener">Google Scholar</a>{%- endif -%}
+{%- if l.github != "" -%}<a href="{{ l.github }}" rel="me noopener">GitHub</a>{%- endif -%}
+{%- if l.orcid != "" -%}<a href="{{ l.orcid }}" rel="me noopener">ORCID</a>{%- endif -%}
+{%- if l.linkedin != "" -%}<a href="{{ l.linkedin }}" rel="me noopener">LinkedIn</a>{%- endif -%}
+{%- if l.lab != "" -%}<a href="{{ l.lab }}" rel="noopener">Bhasin Lab</a>{%- endif -%}
+{%- if l.cv_pdf != "" -%}<a href="{{ l.cv_pdf | relative_url }}">CV (PDF)</a>{%- endif -%}

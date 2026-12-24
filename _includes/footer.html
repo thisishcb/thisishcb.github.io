@@ -1,0 +1,12 @@
+<footer class="site-footer">
+  <div class="footer-strip" aria-hidden="true">
+    <i class="b-white"></i><i class="b-red"></i><i class="b-white"></i><i class="b-yellow"></i><i class="b-white"></i><i class="b-blue"></i><i class="b-white"></i>
+  </div>
+  <div class="wrap site-footer__inner">
+    <p>© {{ site.time | date: "%Y" }} {{ site.author.name }} · {{ site.data.profile.institution }}</p>
+    <p class="site-footer__links">
+      {% include links.html %}
+      <a href="{{ '/blog/feed.xml' | relative_url }}">RSS</a>
+    </p>
+  </div>
+</footer>

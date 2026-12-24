@@ -1,0 +1,3 @@
+# PubMed IDs the weekly check should never suggest again (one per line).
+# Add a PMID here when you close a PubMed-check PR for a paper that isn't
+# yours or that you don't want on the site.
