@@ -1,0 +1,268 @@
+---
+layout: null
+title: Chenbin Huang · Professional profile
+permalink: /pro/
+# Photo in the About tab. "" = use photo: from _data/profile.yml (shared with
+# the main About page). Set a path here, e.g. "/assets/photo-pro.jpg", to use a
+# different photo on this page only. Portrait works best (shown 4:5).
+photo: ""
+---
+{%- comment -%}
+  Professional page: one quiet page, LaTeX-CV look, everything in tabs, no
+  blog, no painting, no animation. Standalone: it does not use the site's
+  layouts, so changes here never affect the rest of the site.
+
+  All content comes from the same files as the main site:
+    _config.yml (name, links), _data/profile.yml, _data/lines.yml,
+    _data/publications.yml, _data/cv.yml.
+  Styles: assets/css/pro.css.
+
+  About text: write it in Markdown between "capture pro_about" and
+  "endcapture". Left empty, a short summary is built from _data/profile.yml.
+
+  Photo: set photo: in the front matter above, or in _data/profile.yml. With
+  no photo, nothing shows on the live site; the local preview shows an empty
+  frame where it will go.
+{%- endcomment -%}
+{% capture pro_about %}
+
+{% endcapture %}
+{%- assign pro_about = pro_about | strip -%}
+{%- assign prof = site.data.profile -%}
+{%- assign cv = site.data.cv -%}
+{%- assign l = site.links -%}
+{%- assign pubs = site.data.publications -%}
+{%- assign prog = prof.program | split: "|" -%}
+{%- assign photo = page.photo | default: prof.photo | default: "" -%}
+{%- assign show_photo = false -%}
+{%- if photo != "" or jekyll.environment == "development" -%}{%- assign show_photo = true -%}{%- endif -%}
+<!DOCTYPE html>
+<html lang="{{ site.lang | default: 'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  {% seo title=false %}
+  <title>{{ site.author.name }}</title>
+  <link rel="icon" href="{{ '/assets/favicon.svg' | relative_url }}" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/aaaakshat/cm-web-fonts@latest/fonts.css">
+  <link rel="stylesheet" href="{{ '/assets/css/pro.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+<div class="sheet">
+
+  <header class="head">
+    <h1 class="head__name">{{ site.author.name }}</h1>
+    <p class="head__role">{{ prof.role }}, {{ prog[0] | strip }}{% if prog[1] %} ({{ prog[1] | strip }}){% endif %} · {{ prof.institution }}</p>
+    <p class="head__links">
+      {%- if l.email and l.email != "" -%}
+        {%- if l.email contains "@" -%}{%- assign em = l.email | replace: "@", "&#64;" | replace: ".", "&#46;" -%}<a href="mailto:{{ em }}">{{ em }}</a>{%- else -%}<span>{{ l.email }}</span>{%- endif -%}
+      {%- endif -%}
+      {%- if l.scholar != "" -%}<a href="{{ l.scholar }}" rel="me noopener">Google Scholar</a>{%- endif -%}
+      {%- if l.orcid and l.orcid != "" -%}<a href="{{ l.orcid }}" rel="me noopener">ORCID</a>{%- endif -%}
+      {%- if l.github != "" -%}<a href="{{ l.github }}" rel="me noopener">GitHub</a>{%- endif -%}
+      {%- if l.linkedin and l.linkedin != "" -%}<a href="{{ l.linkedin }}" rel="me noopener">LinkedIn</a>{%- endif -%}
+    </p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <a class="tabs__tab" role="tab" id="tab-about" href="#about" aria-controls="about">About</a>
+    <a class="tabs__tab" role="tab" id="tab-research" href="#research" aria-controls="research">Research</a>
+    <a class="tabs__tab" role="tab" id="tab-publications" href="#publications" aria-controls="publications">Publications</a>
+    <a class="tabs__tab" role="tab" id="tab-cv" href="#cv" aria-controls="cv">CV</a>
+    <a class="tabs__tab" role="tab" id="tab-contact" href="#contact" aria-controls="contact">Contact</a>
+  </nav>
+
+  <main>
+
+    {%- comment -%} ===== About ===== {%- endcomment %}
+    <section class="panel" id="about" role="tabpanel" aria-labelledby="tab-about" tabindex="0">
+      <h2 class="rule">About</h2>
+      <div class="about{% if show_photo %} about--photo{% endif %}">
+      {%- if photo != "" %}
+      <figure class="about__photo"><img src="{{ photo | relative_url }}" alt="{{ prof.photo_alt | default: site.author.name }}" width="800" height="1000"></figure>
+      {%- elsif show_photo %}
+      {%- comment -%} local preview only: marks where the photo will go {%- endcomment %}
+      <figure class="about__photo about__photo--empty" aria-hidden="true"><span>Photo<br>set <code>photo:</code> in<br>pro/index.html or<br>_data/profile.yml<br>(preview only)</span></figure>
+      {%- endif %}
+      <div class="about__text">
+      {%- if pro_about != "" %}
+      <div class="prose">{{ pro_about | markdownify }}</div>
+      {%- else %}
+      <div class="prose">
+        <p>I am a {{ prof.role }} in {{ prog[0] | strip }}{% if prog[1] %}, {{ prog[1] | strip }} track,{% endif %} at {{ prof.institution }}, working in the {% if l.lab != "" %}<a href="{{ l.lab }}" rel="noopener">{{ prof.lab }}</a>{% else %}{{ prof.lab }}{% endif %} with {{ prof.advisor }}.</p>
+        <p>My research covers
+          {%- for t in site.data.lines -%}
+            {%- if forloop.first %} {{ t.name | downcase }}{% else %}{{ t.name | downcase }}{% endif -%}
+            {%- unless forloop.last -%}{%- if forloop.rindex == 2 -%}{%- if site.data.lines.size > 2 -%},{%- endif %} and {% else -%}, {% endif -%}{%- endunless -%}
+          {%- endfor -%}.</p>
+      </div>
+      {%- endif %}
+
+      <dl class="facts">
+        <dt>Position</dt><dd>{{ prof.role }}, {{ prof.institution }}</dd>
+        <dt>Program</dt><dd>{{ prog[0] | strip }}{% if prog[1] %}; {{ prog[1] | strip }}{% endif %}</dd>
+        <dt>Lab</dt><dd>{{ prof.lab }}</dd>
+        <dt>Advisor</dt><dd>{{ prof.advisor }}</dd>
+        <dt>Location</dt><dd>{{ prof.location }}</dd>
+      </dl>
+      </div>
+      </div>
+    </section>
+
+    {%- comment -%} ===== Research ===== {%- endcomment %}
+    <section class="panel" id="research" role="tabpanel" aria-labelledby="tab-research" tabindex="0">
+      <h2 class="rule">Research</h2>
+      {%- for L in site.data.lines %}
+      {%- assign n = 0 -%}
+      {%- capture selected -%}
+        {%- for p in pubs -%}
+          {%- if p.lines contains L.id -%}
+            {%- assign n = n | plus: 1 -%}
+            {%- if p.featured -%}{%- if p.doi -%}{%- assign href = "https://doi.org/" | append: p.doi -%}{%- elsif p.url -%}{%- assign href = p.url -%}{%- else -%}{%- assign href = "" -%}{%- endif -%}<li>{% if href != "" %}<a href="{{ href }}" rel="noopener">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}. <i>{{ p.venue }}</i>, {{ p.year }}.</li>{%- endif -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endcapture %}
+      <article class="theme">
+        <h3 class="entry__title">{{ L.name }} <span class="theme__count">{{ n }} {% if n == 1 %}work{% else %}works{% endif %}</span></h3>
+        <p>{{ L.blurb }}</p>
+        {%- if selected != "" %}
+        <ul class="theme__selected">{{ selected }}</ul>
+        {%- endif %}
+      </article>
+      {%- endfor %}
+    </section>
+
+    {%- comment -%} ===== Publications ===== {%- endcomment %}
+    <section class="panel" id="publications" role="tabpanel" aria-labelledby="tab-publications" tabindex="0">
+      <h2 class="rule">Publications</h2>
+      <p class="note">Reverse chronological. <b>Bold</b> marks my name.{% if l.scholar != "" %} Full list on <a href="{{ l.scholar }}" rel="noopener">Google Scholar</a>.{% endif %}</p>
+      {%- assign groups = "article:Journal articles|software:Software|abstract poster:Conference abstracts and posters|preprint:Preprints" | split: "|" -%}
+      {%- for g in groups -%}
+        {%- assign gk = g | split: ":" | first | split: " " -%}
+        {%- assign gname = g | split: ":" | last -%}
+        {%- capture items -%}
+          {%- for p in pubs -%}
+            {%- if gk contains p.type -%}
+              {%- if p.doi -%}{%- assign href = "https://doi.org/" | append: p.doi -%}
+              {%- elsif p.url -%}{%- assign href = p.url -%}
+              {%- else -%}{%- assign q = p.title | url_encode -%}{%- assign href = "https://scholar.google.com/scholar?q=" | append: q -%}{%- endif -%}
+              <li class="bib">
+                {%- assign a_end = p.authors | slice: -1 -%}{%- assign t_end = p.title | slice: -1 -%}
+                <span class="bib__text">{{ p.authors | replace: "C Huang", "<b>C Huang</b>" }}{% unless a_end == "." %}.{% endunless %} <a href="{{ href }}" rel="noopener">{{ p.title }}</a>{% unless t_end == "." or t_end == "?" %}.{% endunless %} <i>{{ p.venue }}</i>.</span>
+                {%- if p.tool or p.code or p.doi %}
+                <span class="bib__links">
+                  {%- if p.doi %}<a href="https://doi.org/{{ p.doi }}" rel="noopener">doi</a>{% endif -%}
+                  {%- if p.tool %}<a href="{{ p.tool }}" rel="noopener">web tool</a>{% endif -%}
+                  {%- if p.code %}<a href="{{ p.code }}" rel="noopener">code</a>{% endif -%}
+                </span>
+                {%- endif %}
+                <span class="bib__year">{{ p.year }}</span>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endcapture -%}
+        {%- if items != "" %}
+      <h3 class="sub">{{ gname }}</h3>
+      <ol class="bibs">{{ items }}</ol>
+        {%- endif -%}
+      {%- endfor %}
+    </section>
+
+    {%- comment -%} ===== CV ===== {%- endcomment %}
+    <section class="panel" id="cv" role="tabpanel" aria-labelledby="tab-cv" tabindex="0">
+      {%- if l.cv_pdf != "" %}
+      <p class="pdf"><a href="{{ l.cv_pdf | relative_url }}" download>Download CV (PDF)</a>{% if l.cv_pdf_updated %}, updated {{ l.cv_pdf_updated | date: "%B %Y" }}{% endif %}</p>
+      {%- endif %}
+
+      <h2 class="rule">Education</h2>
+      {%- for e in cv.education %}
+      <div class="entry">
+        <p class="entry__row"><span class="entry__title">{{ e.school }}</span><span class="entry__date">{{ e.place }}</span></p>
+        <p class="entry__row"><span class="entry__sub">{{ e.degree }}{% if e.track %}, {{ e.track }}{% endif %}</span><span class="entry__date">{% if e.status %}{{ e.status | capitalize }} {% endif %}{{ e.year }}</span></p>
+      </div>
+      {%- endfor %}
+
+      <h2 class="rule">Experience</h2>
+      {%- for x in cv.experience %}
+      <div class="entry">
+        <p class="entry__row"><span class="entry__title">{{ x.role }}</span><span class="entry__date">{{ x.when }}</span></p>
+        <p class="entry__row"><span class="entry__sub">{{ x.org }}</span></p>
+        {%- if x.note %}<p class="entry__note">{{ x.note }}</p>{% endif %}
+      </div>
+      {%- endfor %}
+
+      <h2 class="rule">Skills</h2>
+      <dl class="facts">
+        <dt>Languages</dt><dd>{{ cv.skills | join: ", " }}</dd>
+        <dt>Areas</dt><dd>{{ cv.skill_areas | join: "; " }}</dd>
+      </dl>
+    </section>
+
+    {%- comment -%} ===== Contact ===== {%- endcomment %}
+    <section class="panel" id="contact" role="tabpanel" aria-labelledby="tab-contact" tabindex="0">
+      <h2 class="rule">Contact</h2>
+      <dl class="facts">
+        {%- if l.email and l.email != "" -%}
+          <dt>Email</dt><dd>{%- if l.email contains "@" -%}{%- assign em = l.email | replace: "@", "&#64;" | replace: ".", "&#46;" -%}<a href="mailto:{{ em }}">{{ em }}</a>{%- else -%}{{ l.email }}{%- endif -%}</dd>
+        {%- endif -%}
+        {%- if l.linkedin and l.linkedin != "" -%}
+          <dt>LinkedIn</dt><dd><a href="{{ l.linkedin }}" rel="me noopener">{{ l.linkedin | remove: "https://" | remove: "http://" | remove: "www." | append: "#" | replace: "/#", "" | remove: "#" }}</a></dd>
+        {%- endif -%}
+        {%- if l.scholar != "" -%}<dt>Google Scholar</dt><dd><a href="{{ l.scholar }}" rel="me noopener">Publications and citations</a></dd>{%- endif -%}
+        {%- if l.github != "" -%}<dt>GitHub</dt><dd><a href="{{ l.github }}" rel="me noopener">{{ l.github | remove: "https://" | remove: "http://" | append: "#" | replace: "/#", "" | remove: "#" }}</a></dd>{%- endif -%}
+        {%- if l.orcid and l.orcid != "" -%}<dt>ORCID</dt><dd><a href="{{ l.orcid }}" rel="me noopener">{{ l.orcid | split: "/" | last }}</a></dd>{%- endif -%}
+        {%- if l.lab != "" -%}<dt>Lab</dt><dd><a href="{{ l.lab }}" rel="noopener">{{ prof.lab }}</a>, {{ prof.institution }}</dd>{%- endif -%}
+        <dt>Location</dt><dd>{{ prof.location }}</dd>
+      </dl>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <p>{{ site.author.name }} · {{ prof.institution }} · {{ site.time | date: "%B %Y" }}</p>
+    <p class="foot__full"><a href="{{ '/' | relative_url }}">Full site</a>, with the research painting and blog</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
+  const ids = panels.map((p) => p.id);
+
+  function show(id, focus) {
+    if (!ids.includes(id)) id = ids[0];
+    tabs.forEach((t, i) => {
+      const on = ids[i] === id;
+      t.setAttribute("aria-selected", on);
+      t.tabIndex = on ? 0 : -1;
+      panels[i].hidden = !on;
+      if (on && focus) t.focus();
+    });
+  }
+
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", (e) => {
+      e.preventDefault();
+      history.replaceState(null, "", "#" + ids[i]);
+      show(ids[i]);
+    });
+    t.addEventListener("keydown", (e) => {
+      const k = { ArrowRight: 1, ArrowLeft: -1, Home: -i, End: tabs.length - 1 - i }[e.key];
+      if (k === undefined) return;
+      e.preventDefault();
+      const j = (i + k + tabs.length) % tabs.length;
+      history.replaceState(null, "", "#" + ids[j]);
+      show(ids[j], true);
+    });
+  });
+
+  window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>

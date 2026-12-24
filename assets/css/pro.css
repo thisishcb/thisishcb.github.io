@@ -1,0 +1,246 @@
+/* Professional page (/pro/): LaTeX-CV look. Black on white, Computer Modern,
+   small-caps section heads over a thin rule, dates flush right. No motion.
+   Used only by pro/index.html; nothing else on the site loads this file. */
+
+:root {
+  --ink: #111;
+  --muted: #555;
+  --rule: #111;
+  --hair: #d6d6d6;
+  --link: #1f3a7a;
+  --paper: #fff;
+  --serif: "Computer Modern Serif", "Latin Modern Roman", "CMU Serif", "Cambria", Georgia, serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+* { transition: none !important; animation: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.5;
+  font-kerning: normal;
+}
+
+.sheet {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 3.5rem 1.5rem 3rem;
+}
+
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 2px; }
+a:focus-visible, .tabs__tab:focus-visible, .panel:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+}
+
+p { margin: 0 0 0.6em; }
+
+/* ---- Header: centred name, role line, links line ---- */
+.head { text-align: center; margin-bottom: 1.75rem; }
+.head__name {
+  margin: 0 0 0.3rem;
+  font-size: 2.4rem;
+  font-weight: normal;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+.head__role { margin: 0 0 0.35rem; font-style: italic; }
+.head__links { margin: 0; font-size: 0.92rem; }
+.head__links > * + *::before {
+  content: "|";
+  color: var(--muted);
+  padding: 0 0.55em;
+  display: inline-block;
+}
+
+/* ---- Tabs: a row of small-caps words over a hairline ---- */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.6rem;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--hair);
+  margin-bottom: 2rem;
+}
+.tabs__tab {
+  color: var(--muted);
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  font-size: 1.05rem;
+  padding: 0.45rem 0.1rem 0.4rem;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tabs__tab:hover { color: var(--ink); text-decoration: none; }
+.tabs__tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+
+/* Without JS every section shows, one after another, and the tabs are jump links. */
+.panel { margin-bottom: 2.5rem; }
+.panel[hidden] { display: none; }
+.js .panel { margin-bottom: 0; }
+
+/* ---- Section heads: \section with \titlerule ---- */
+.rule {
+  font-size: 1.2rem;
+  font-weight: normal;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  margin: 1.8rem 0 0.8rem;
+  padding-bottom: 0.15rem;
+  border-bottom: 1px solid var(--rule);
+}
+.panel > .rule:first-child, .panel > .pdf + .rule { margin-top: 0; }
+
+.sub {
+  font-size: 1rem;
+  font-weight: bold;
+  margin: 1.4rem 0 0.5rem;
+}
+
+.prose p { text-align: justify; hyphens: auto; }
+
+.note { color: var(--muted); font-size: 0.92rem; }
+
+/* ---- Key / value list ---- */
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1.5rem;
+  margin: 1.2rem 0 0;
+}
+.facts dt { font-weight: bold; }
+.facts dd { margin: 0; }
+
+/* ---- CV entries: title left, date right ---- */
+.entry { margin-bottom: 0.85rem; }
+.entry__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 0;
+}
+.entry__title { font-weight: bold; }
+.entry__sub { font-style: italic; }
+.entry__date { white-space: nowrap; font-style: italic; text-align: right; }
+.entry__row:first-child .entry__date { font-style: normal; }
+.entry__note { margin: 0; color: var(--muted); font-size: 0.94rem; }
+
+.pdf { text-align: right; font-size: 0.92rem; margin-bottom: 0.5rem; }
+
+/* ---- Research themes ---- */
+.theme { margin-bottom: 1.3rem; }
+.theme h3 { font-size: 1rem; margin: 0 0 0.2rem; }
+.theme__count { font-weight: normal; font-style: italic; color: var(--muted); font-size: 0.92rem; margin-left: 0.4em; }
+.theme p { text-align: justify; hyphens: auto; }
+.theme__selected { margin: 0.2rem 0 0; padding-left: 1.2rem; font-size: 0.94rem; }
+.theme__selected li { margin-bottom: 0.2rem; }
+
+/* ---- Bibliography: numbered, year in the right margin ---- */
+.bibs { list-style: none; counter-reset: bib; margin: 0; padding: 0; }
+.bib {
+  counter-increment: bib;
+  display: grid;
+  grid-template-columns: 2.2rem 1fr 3rem;
+  column-gap: 0.4rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.95rem;
+  line-height: 1.42;
+}
+.bib::before { content: "[" counter(bib) "]"; grid-column: 1; grid-row: 1 / span 2; color: var(--muted); }
+.bib__text { grid-column: 2; grid-row: 1; }
+.bib__text a { color: var(--ink); }
+.bib__text a:hover { color: var(--link); }
+.bib__links { grid-column: 2; grid-row: 2; font-size: 0.88rem; }
+.bib__links a + a::before { content: "·"; color: var(--muted); padding: 0 0.45em; display: inline-block; }
+.bib__year { grid-column: 3; grid-row: 1; text-align: right; color: var(--muted); }
+
+/* ---- Footer ---- */
+.foot {
+  margin-top: 3rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--hair);
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.foot p { margin: 0; }
+
+/* ---- Small screens ---- */
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .sheet { padding-top: 2.25rem; }
+  .head__name { font-size: 2rem; }
+  .tabs { gap: 0 1rem; justify-content: flex-start; }
+  .entry__row { flex-direction: column; gap: 0; }
+  .entry__date { text-align: left; }
+  .bib { grid-template-columns: 2rem 1fr; }
+  .bib__year { grid-column: 2; grid-row: 3; text-align: left; font-size: 0.88rem; }
+  .facts { grid-template-columns: 1fr; gap: 0; }
+  .facts dd { margin-bottom: 0.45rem; }
+}
+
+/* ---- Print: every section, no tabs, like the PDF CV ---- */
+@media print {
+  body { font-size: 11pt; }
+  .sheet { max-width: none; padding: 0; }
+  .tabs, .pdf { display: none; }
+  .panel[hidden] { display: block; }
+  .js .panel { margin-bottom: 1.5rem; }
+  a { color: var(--ink); }
+  .bib, .entry, .theme { break-inside: avoid; }
+}
+
+/* ---- About: optional photo beside the text ---- */
+.about--photo {
+  display: grid;
+  grid-template-columns: 1fr 10rem;
+  gap: 0 2rem;
+  align-items: start;
+}
+.about--photo .about__text { grid-column: 1; grid-row: 1; }
+.about__photo { grid-column: 2; grid-row: 1; margin: 0.2rem 0 0; }
+.about__photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+.about__photo--empty {
+  aspect-ratio: 4 / 5;
+  border: 1px dashed #999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  padding: 0.5rem;
+}
+.about__photo--empty code { font-size: 0.95em; }
+
+@media (max-width: 560px) {
+  .about--photo { grid-template-columns: 1fr; }
+  .about__photo { grid-column: 1; grid-row: 1; width: 8.5rem; margin: 0 0 1rem; }
+  .about--photo .about__text { grid-row: 2; }
+}
+
+@media print {
+  .about__photo--empty { display: none; }
+  .about--photo { grid-template-columns: 1fr 7.5rem; }
+}
+
+/* ---- Link back to the full site ---- */
+.foot .foot__full { margin-top: 0.3rem; }
+@media print { .foot__full { display: none; } }
