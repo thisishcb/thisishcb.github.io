@@ -430,12 +430,13 @@
   // a paper's mark has the shape of one brush dab, only bigger: an ellipse
   // stretched like the dabs (MARK_LONG : MARK_SHORT) and turned with the brushwork
   const MARK_LONG = 1.25, MARK_SHORT = 0.8;
+  const MARK_HALO = 2.2;                                        // width of the pale rim, px (was 5)
   function softPaper(x, q, alpha = 1) {
     const ang = q.ang ?? strokeAngle(q.x, q.y);
     x.save();
     x.translate(q.x, q.y); x.rotate(ang); x.scale(MARK_LONG, MARK_SHORT);
     // in this frame the mark is a circle of radius rad; the transform makes it a dab
-    const rim = q.rad + 5 / MARK_SHORT;
+    const rim = q.rad + MARK_HALO / MARK_SHORT;
     const g = x.createRadialGradient(0, 0, q.rad * 0.9, 0, 0, rim);
     g.addColorStop(0, "rgba(251,246,233,0.9)"); g.addColorStop(1, "rgba(251,246,233,0)");
     x.globalAlpha = alpha; x.fillStyle = g;
