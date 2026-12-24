@@ -32,7 +32,7 @@
     .filter((p) => p.lines.length);
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const LINEN = "#EFEBE1";
-  const ENTRANCE_MS = 1900;
+  const ENTRANCE_MS = 1500;
   // How papers (and CV degrees) are marked: "disc" = solid discs on top of every dot,
   // "brush" = small dark brushstrokes, as before. Change this one word to switch back.
   const PAPER_MARK = "disc";

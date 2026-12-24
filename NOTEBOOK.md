@@ -276,6 +276,18 @@ window height, between 14 and 28 px.
 `_data/palette.yml` (see §1.2). Background linen and text colours: `--canvas`,
 `--ink`, `--muted` at the top of `assets/css/painting.css`.
 
+### Favicon (the tab icon)
+
+`assets/favicon.svg` is a little patch of the painting, made by a script:
+
+```bash
+python3 scripts/make_favicon.py assets/favicon.svg 7
+```
+
+Change the last number (the seed) for a different arrangement. Island
+positions, sizes and dab counts are in the `islands = [...]` line of the
+script; the dark brushstroke is the `stroke(33, 23, ...)` lines.
+
 ---
 
 ## 4. Branches
